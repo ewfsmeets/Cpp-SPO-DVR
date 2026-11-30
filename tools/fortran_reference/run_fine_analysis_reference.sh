@@ -4,8 +4,8 @@
 # Runs the unmodified reference executable (reference_config.sh) as an analysis-only run
 # (onlyAnalysis, nread = 2) on the BK coefficients of the full Fortran run
 # (tests/reference/<case>/fortran_fort21.bin, copied to fort.22). Only DVR.inp is changed: its
-# data-file paths (reference_config.sh stage_inputs), onlyAnalysis and writeSMatrix switched on,
-# and in some variants tEnd / nStep:
+# data-file paths (reference_config.sh stage_inputs), its header comment (names the variant instead of
+# the case's input.json), onlyAnalysis and writeSMatrix switched on, and in some variants tEnd / nStep:
 #   full       tEnd unchanged (1400 records; ndused = 1386 < ndatol)
 #   truncated  tEnd 13860, nStep 6930 (only the first 1386 records are used; ndused = ndatol)
 #   small      tEnd 800, nStep 400 (80 records, a few energies; coefficients are still noise)
@@ -18,7 +18,7 @@
 #   fort.3      unit 3 (probability of every state on the fine grid; writeSMatrix)
 #   fort.25     the interpolated S-matrix elements, probabilities and phases (writeProbs)
 # and their lines in the case's MANIFEST.tsv (inputs: the DVR.inp as run, the data files staged for
-# a CRP or SCM case (reference_config.sh stage_inputs) and fort.22, whose hash is that of
+# a CRP, SCM or PES-morphing case (reference_config.sh stage_inputs) and fort.22, whose hash is that of
 # fortran_fort21.bin). Refuses, before the first run, to overwrite a fine_<variant>/ directory that
 # differs from git (require_unmodified).
 #
@@ -50,6 +50,12 @@ for variant in "${variants[@]}"; do
   scratch_dir="$(new_scratch_dir)"
   inp="${scratch_dir}/DVR.inp"
   stage_inputs "${case_dir}" "${scratch_dir}"
+  # The case's header points to "input.json in this directory", but this copy lives in fine_<variant>/:
+  # name the variant, its source and its C++ equivalent instead (comment lines only).
+  sed -i '/^# The C++ equivalent of this file is input.json in this directory/d' "${inp}"
+  sed -i "1i # Fine-analysis variant \"${variant}\" of ${case_name} (run_fine_analysis_reference.sh): ../DVR.inp with\\
+# onlyAnalysis and writeSMatrix on and the variant's tEnd / nStep; its C++ equivalent is ../input.json with the\\
+# same changes (tests/test_regression_fine_analysis.cpp)." "${inp}"
   cp "${case_dir}/fortran_fort21.bin" "${scratch_dir}/fort.22"
   set_field "${inp}" writeSMatrix TRUE
   echo 'onlyAnalysis: LOGICAL : TRUE;' >> "${inp}"

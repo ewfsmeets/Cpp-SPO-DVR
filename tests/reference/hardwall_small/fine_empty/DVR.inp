@@ -1,10 +1,12 @@
+# Fine-analysis variant "empty" of hardwall_small (run_fine_analysis_reference.sh): ../DVR.inp with
+# onlyAnalysis and writeSMatrix on and the variant's tEnd / nStep; its C++ equivalent is ../input.json with the
+# same changes (tests/test_regression_fine_analysis.cpp).
 # Small hard wall regression case.
 # Grid/CAP/propagation parameters from J. Phys. Chem. C, Table 1, H2/Cu(211), column "0.2-0.6 eV, v0".
 # nX, nY, JMax, MJMax reduced to very small values; analysis settings chosen to satisfy the input checks.
 # Every field carries an explicit type ("Name : TYPE : value;"); InputNew.f90 accepts this for
 # pre-registered fields as long as the type matches, and requires it for all other fields.
 # HardWallPES fixes: zasymp = 7.0, alat = 6.23966, blat = 5.23966, 90 deg cell, C2v.
-# The C++ equivalent of this file is input.json in this directory; keep both in sync.
 
 Title       : STRING  : "Hard wall small test (Cu211 table, v0 0.2-0.6 eV)";
 SystemID    : STRING  : "HardWallPES";
