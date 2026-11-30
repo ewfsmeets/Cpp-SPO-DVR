@@ -31,7 +31,7 @@ under "Additions" at the end.
   compute it with a helper following `tests/test_regression_pes.cpp` (at `e0c231b`: build_config →
   make_spatial_grids → make_angular_grid → make_potential → compute_potential_grid; since then make_potential
   comes first and build_config takes the PES; seconds).
-  V and exp(−iV dt) of the GPU run are computed on the host (`app/run.cpp`, `cuda/cuda_backend.cpp`).
+  V and exp(−iV dt) of the GPU run are computed on the host (V: `app/run.cpp`; exp(−iV dt): `cuda/device_potential_operator.cpp`).
 - **Helper build recipe:** `lib*.a` hold slim LTO objects (machine code is generated at the
   helper's link, so it shares source and flags with the run, not machine code). Compile with g++
   15 using the flags of `build-fast/compile_commands.json` (incl. the `-D` defines and the oneMKL

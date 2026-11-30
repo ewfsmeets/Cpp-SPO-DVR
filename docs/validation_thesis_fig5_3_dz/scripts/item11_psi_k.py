@@ -86,7 +86,7 @@ def main():
             <= printed_half_unit(f_text[k]),
             "cpp_minus_fortran": c_val[k] - f,
         }
-    # ulps of the Fortran alpha and k_Z relative to the C++ values (quad-precision site)
+    # ulps of the Fortran alpha and k_Z relative to the C++ values (the C++ fast-math build multiplies by the reciprocal of the eV factor)
     res["alpha_ulps"] = abs(fb.alpha - alpha_c) / np.spacing(alpha_c)
     res["kz_ulps"] = abs(fb.kz - kz_c) / np.spacing(kz_c)
     # rounding of the phase kz*Z near the packet centre (Z0 = 18): ulp(kz * Z0)

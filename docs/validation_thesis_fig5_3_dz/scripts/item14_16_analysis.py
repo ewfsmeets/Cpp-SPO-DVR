@@ -282,7 +282,7 @@ def main():
         }
     d = np.abs(diff["gpu"]["P"].to_numpy() - diff["cpu"]["P"].to_numpy())
     out15["gpu_vs_cpu"] = stats(d)
-    # cpp rows with P > 0 that the Fortran does not print
+    # cpp diffraction rows the Fortran does not print (their largest P is max_P)
     fkeys = {(float(E[ie]),) + key for ie, b in enumerate(blocks) for key in b["p_order"]}
     c = diff["cpu"]
     extra = [

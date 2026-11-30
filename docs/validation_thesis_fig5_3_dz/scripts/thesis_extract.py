@@ -46,7 +46,7 @@ def main():
     page.get_pixmap(dpi=dpi, clip=clip).save(OUT / "fig5_3_crop.png")
     meta = {
         "pdf_page_index": pages[0],
-        "printed_page": pages[0] + 1,
+        "printed_page": pages[0] + 1,  # the 1-based PDF page (170); the page itself is numbered 169
         "clip_pt": [clip.x0, clip.y0, clip.x1, clip.y1],
         "dpi": dpi,
         "pymupdf": pymupdf.__version__,

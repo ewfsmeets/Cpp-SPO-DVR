@@ -9,7 +9,8 @@ tolerance, verdict. Kinds:
   printed  Fortran printed value vs C++ value; tolerance = 1.01 x half a unit of the last
            printed digit of the Fortran text (+ the same for the C++ text when the C++ side is
            printed with fewer than 16 digits)
-  full     both sides double precision: identical, or rounding if |d| <= 1e-13 max(|x|, floor)
+  full     both sides double precision: identical, or rounding if |d| <= 1e-13 max(|x|, floor) (1e-12 for the
+           initial rovibrational energy, the gate 2 criterion)
   n/a      no counterpart (reason in the note)
 Writes data/items/setup.json and the Markdown fragment tables/setup_label_map.md."""
 
@@ -1245,7 +1246,8 @@ def main():
             r["verdict"] = "explained"
             r["note"] = (
                 "reproduced: the correctly rounded DFT of the samples with the Fortran's alpha and k_Z "
-                f"({psi_k['alpha_ulps']:.0f} and {psi_k['kz_ulps']:.0f} ulp from the C++ values, quad-precision site) "
+                f"({psi_k['alpha_ulps']:.0f} and {psi_k['kz_ulps']:.0f} ulp from the C++ values, which the "
+                "C++ fast-math build computes with the reciprocal of the eV factor) "
                 "gives the Fortran value within its half unit (item11_psi_k.py)"
             )
     out["rows"] = ROWS

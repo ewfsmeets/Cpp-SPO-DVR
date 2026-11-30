@@ -92,7 +92,7 @@ def analysis_line(bk):
     t = bk["times"]
 
     def first_jump(s):
-        # first record where the initial-channel coefficient exceeds 1e-10 (before: ~1e-19 noise)
+        # first record where the initial-channel coefficient exceeds 1e-10 (before: noise <= 1.2e-16)
         return int(np.argmax(s > 1e-10))
 
     jumps = {k: first_jump(series[k]) for k in series}

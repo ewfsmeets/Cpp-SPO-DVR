@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Markdown table fragments of the report, generated from scripts/results.json (tables/*.md).
+"""Markdown table fragments of the report (tables/*.md but setup_label_map.md and timing.md, which setup_items.py
+and fig4_time.py write), generated from scripts/results.json (appendix_p_reaction from data/reaction_probability.tsv
+and data/replay_reaction_probability.tsv).
 fill_tables.py copies them into README.md, stages.md and appendix.md between the markers
 <!-- BEGIN table:NAME --> and <!-- END table:NAME -->.
 Markers in the cells: (p) printed precision (Fortran printed value vs C++ full precision),
@@ -499,7 +501,7 @@ def main():
                 (
                     "`input.json` ≡ `DVR.inp`, field by field",
                     f"{s['json_vs_dvr']['n_equal']}/{s['json_vs_dvr']['n']} keys equal; differs: "
-                    f"{', '.join(s['json_vs_dvr']['unequal'])} ({s['title_lengths']['dvr']} vs {s['title_lengths']['json']} characters)",
+                    f"{', '.join(s['json_vs_dvr']['unequal'])} (DVR.inp {s['title_lengths']['dvr']}, input.json {s['title_lengths']['json']} characters)",
                 ),
                 (
                     "Fortran input echo = input values",

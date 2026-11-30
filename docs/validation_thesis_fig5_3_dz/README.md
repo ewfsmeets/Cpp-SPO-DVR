@@ -39,7 +39,8 @@ analysis.
 - **Replay**: the C++ on-the-fly analysis run on a stored BK file; replay vs replay =
   propagation-only difference. **onlyAnalysis**: the C++ fine analysis (a windowed FFT of the BK
   series), a second estimator.
-- **Fast-math build**: `SPODVR_FAST_MATH=ON`, `-ffast-math -march=native` on the host and fused
+- **Fast-math build**: `SPODVR_FAST_MATH=ON` as it was when these runs were built (plain `-ffast-math`; since
+  2026-11-15 `-ffast-math -fno-finite-math-only`), `-march=native` on the host and fused
   multiply-add (FMA) in the GPU kernels; the project default (**strict**) uses
   `-ffp-contract=off -fno-fast-math` and no FMA.
 - **Gate 4**: the project's regression test of the on-the-fly analysis (docs/validation.md);
@@ -55,7 +56,7 @@ analysis.
 ## Verdict
 
 **For the fast-math builds that ran, the C++ port and its CUDA backend reproduce the Fortran code:
-the reaction probabilities to 1.4e-11 (absolute) and every appreciably populated channel to ~1e-11
+the reaction probabilities to 1.4e-11 (CPU) and 1.6e-11 (GPU) (absolute) and every appreciably populated channel to ~1e-11
 relative. One weakly populated family of channels differs by up to ~1e-6 relative (traced
 afterwards, in part, to the angular round trip).** A GPU run of the strict default build, added on 2026-11-08
 ([section](#strict-build-gpu-run-added-2026-11-08)), agrees with the Fortran 17× more closely in
@@ -407,7 +408,8 @@ boundary. They lie within a first-order bound of the analysis difference (the in
 differs by 1.2e-15 hartree between Jacobi and LAPACK), but that bound is loose, and a correction
 for the Fortran's set-up scalars did not reduce their number, so this explanation is weak
 ([appendix](appendix.md#analysis-side-s-matrix-differences)). Item 11: the |ψ(k)| tails come from
-a quad-precision site, reproduced exactly. Details: [stages.md](stages.md).
+the 11 and 3 ulp of α and k<sub>Z</sub> of the fast-math build (it divides by the eV factor as a
+multiplication by its reciprocal; the Fortran computes them in plain double), reproduced exactly. Details: [stages.md](stages.md).
 
 ## What ran
 
@@ -504,7 +506,8 @@ was not part of this validation (docs/performance.md, docs/cuda.md have controll
   strict build (the project default) ran on the GPU only, added on 2026-11-08. Strict vs fast-math differs by ~1e-12 on the gate grids
   (docs/CONTRIBUTING.md "Build variants", docs/performance.md: norm 2e-12, probabilities 1.5e-12) and by 1–2 ulp
   in unit tests. Two consequences seen here: the hard-wall V<sub>asy</sub> gate fails by 1.6e-14 in both
-  fast-math builds (the docs said their gates pass; corrected on 2026-11-08), and the replay helper reproduces the runs'
+  fast-math builds (the docs said their gates pass; corrected on 2026-11-08; since 2026-11-15 the fast-math
+  builds keep NaN/inf semantics and pass it again: docs/performance.md), and the replay helper reproduces the runs'
   analysis only to |ΔS| ≤ 2.0e-14 instead of bitwise (machine code generated at link time,
   [item 18b](stages.md#item-18b)). The strict GPU run added on 2026-11-08
   ([section](#strict-build-gpu-run-added-2026-11-08)) shows that κ is fast math. The fast-math
@@ -530,7 +533,7 @@ was not part of this validation (docs/performance.md, docs/cuda.md have controll
   (v) code paths this input does not run (next point).
 - **Not exercised by this input**, and the gates that cover it (docs/validation.md): the hard
   wall PES (gates 1–4) and the Persson PES (gates 1 and 2), restarts across the codes (gate 4,
-  `test_restart`), the Fortran fine analysis (gate 5), parallel momentum (E<sub>∥</sub> = 0 here),
+  `test_restart`), the Fortran fine analysis (gate 5), parallel momentum (E<sub>∥</sub> = 0 here; since 2026-11-24 gates 1–5 in `cu111_dailight_oblique`),
   C2v/C4v/C3v symmetry (C++-only tests; since 2026-11-09 C3v and C4v also in gate 1, the C++
   potential on the symmetry-reduced grid against the Fortran's full potential), ProjOp ≠ 2 (not
   ported).
@@ -573,4 +576,5 @@ rebuilds the angular-matrix helpers and the Fortran driver (linked against the F
 executable's object files) and reruns `angular_matrices.py`;
 `--heavy` also rebuilds the helpers and reruns the potential, replay, negative-control,
 `onlyAnalysis`, ψ, thesis and manifest passes. Status of every item:
-[scripts/STATUS.md](scripts/STATUS.md); long tables: [appendix.md](appendix.md).
+[scripts/STATUS.md](scripts/STATUS.md); how to read the raw logs and join the two codes' tables:
+[scripts/NOTES.md](scripts/NOTES.md); long tables: [appendix.md](appendix.md).

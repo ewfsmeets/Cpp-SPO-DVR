@@ -37,7 +37,7 @@ sections (`%.6f`, `%.16e`) and the restart parameters stored in `bk_coefficients
 
 | Check | Result |
 |---|---|
-| `input.json` ≡ `DVR.inp`, field by field | 55/56 keys equal; differs: Title (69 vs 102 characters) |
+| `input.json` ≡ `DVR.inp`, field by field | 55/56 keys equal; differs: Title (DVR.inp 69, input.json 102 characters) |
 | Fortran input echo = input values | 54/54 within ½ printed unit |
 | C++ log echo and BK-file restart parameters = `input.json` | 17/17 checks |
 | Set-up rows (label map) | identical 5, n/a 3, printed 4 |
@@ -236,9 +236,9 @@ wave function is negligible. Helper self-check: the helper reproduces both runs'
 <summary>Commands</summary>
 
 ```bash
-python3 -B scripts/build_helper.py build-fast potential_check.cpp
+python3 -B docs/validation_thesis_fig5_3_dz/scripts/build_helper.py build-fast potential_check.cpp  # from the repository root
 runs/thesis_fig5_3_dz_validation/helpers/build-fast/potential_check inputs/thesis_fig5_3_dz/input.json runs/thesis_fig5_3_dz_validation/potential/build-fast
-python3 -B scripts/item04_potential.py build-fast
+python3 -B docs/validation_thesis_fig5_3_dz/scripts/item04_potential.py build-fast
 ```
 
 </details>
@@ -389,8 +389,8 @@ log (`%.16e`, `%.8e` for the CAP strengths) and the restart parameters of `bk_co
 on the specular grid: 256 terms of size up to ~1 that cancel to 1e-10. At k = 0 the DFT factor is 1
 and at the edge it is (−1)<sup>j</sup>, so the correctly rounded DFT of the double-precision samples can
 be computed with `math.fsum`. With the C++ α and k<sub>Z</sub> it equals the C++ value to 2e-17 (an
-independent numpy FFT gives the same); with the Fortran's own α and k<sub>Z</sub> (quad-precision site,
-docs/fortran_deviations.md) it reproduces the Fortran's printed values within their half unit. The
+independent numpy FFT gives the same); with the Fortran's own α and k<sub>Z</sub> (11 and 3 ulp from the C++ values: the Fortran computes them in
+plain double, the C++ fast-math build divides by the eV factor as a multiplication by its reciprocal) it reproduces the Fortran's printed values within their half unit. The
 cause is the different rounding of the sample phases k<sub>Z</sub>·Z (one ulp of k<sub>Z</sub>·Z₀ is 2.8e-14
 rad), amplified by the 10-order cancellation; it has no effect on the propagation.
 
@@ -590,7 +590,7 @@ accumulated along the incoming path. Not yet attributed to single operations. A
 strict-build run would separate fast-math from the rest (proposed in the summary). Added on
 2026-11-08: the strict GPU run attributes κ to fast math
 ([README](README.md#strict-build-gpu-run-added-2026-11-08)). All of it is
-within the criterion (1e-10) and ≥ 3.7× below the print resolution at every energy (median 5×10³).
+within the criterion (1e-10) and at least 3.6× (CPU run; 3.2× for the GPU run) below the print resolution at every energy (median 5×10³).
 
 <!-- BEGIN table:composition -->
 
@@ -731,7 +731,7 @@ python3 -I -c 'import json,sys;j=json.load(open(sys.argv[1]));j.update(onlyAnaly
     inputs/thesis_fig5_3_dz/input.json runs/thesis_fig5_3_dz_fortran fortran oa_fortran.json
 OMP_NUM_THREADS=8 build-fast/spodvr oa_fortran.json --threads 8 --output-dir runs/thesis_fig5_3_dz_oa_fortran
 # the same with runs/thesis_fig5_3_dz_cpu_fast native and runs/thesis_fig5_3_dz_cuda_fast native
-python3 -B scripts/item18a_only_analysis.py
+python3 -B docs/validation_thesis_fig5_3_dz/scripts/item18a_only_analysis.py
 ```
 
 </details>
@@ -741,7 +741,7 @@ python3 -B scripts/item18a_only_analysis.py
 ### 18b. The replay: one analysis code for all three propagations
 
 **Answer.** The helper `replay` feeds each BK file through the C++ on-the-fly analysis
-(`SMatrixAccumulator`) of the build that ran. Analysis only: every probability the Fortran prints
+(`SMatrixAccumulator`) of `build-fast` (the same helper for all three BK files). Analysis only: every probability the Fortran prints
 (P_reaction at 111 energies without the 1e-11 floor, ΣP, P(v), P(v, j, m<sub>J</sub>), diffraction orders,
 average energies, all |S|² and phases of `fort.25`) is reproduced within ½ printed unit from the
 Fortran's own BK coefficients. Propagation only (same helper binary, so only the BK coefficients

@@ -53,7 +53,7 @@ NUMBER = re.compile(r"[-+]?\d+\.\d+(?:[eE][-+]?\d+)?")
 
 
 def numeric_diff(a, b):
-    """Largest absolute and relative difference of the floating-point numbers of two text files."""
+    """Largest absolute difference of the floating-point numbers of two text files, and that over the largest |value|."""
     x = np.array([float(v) for v in NUMBER.findall(a.read_text())])
     y = np.array([float(v) for v in NUMBER.findall(b.read_text())])
     assert x.size == y.size
@@ -100,7 +100,8 @@ def echo_comparison(a, b):
 
 
 def input_echo(lines):
-    """The INPUT section of a C++ log (every input value as the run read it)."""
+    """The set-up echo of a C++ log, from INPUT up to MEMORY ESTIMATE (the INPUT, GRIDS and SURFACE SYMMETRY OF THE
+    POTENTIAL sections: every input value as the run read it, and the grids and symmetry check derived from it)."""
     i = lines.index("  INPUT")
     j = lines.index("  MEMORY ESTIMATE")
     return lines[i:j]
