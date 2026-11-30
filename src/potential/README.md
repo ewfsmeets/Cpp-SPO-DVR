@@ -32,7 +32,8 @@ the CRP library, and a CRP data set plus the static corrugation model (SCM) of o
 in eV in one set of coordinates (§1), so the rest of the program does not know which one runs.
 
 **Reading guide.** Running a calculation: §2 (which surface, which energy zero) and §3 (what the run does to V).
-Adding a PES: §1, §3 and §8. The Fortran differences: §6.
+Adding a PES: §1, §3 and §8, then the checklist in the
+[developer guide](../../docs/developer_guide.md#a-new-potential-energy-surface). The Fortran differences: §6.
 
 [1 Coordinates and conventions](#1-coordinates-and-conventions) ·
 [2 The five surfaces](#2-the-five-surfaces) ·
@@ -55,7 +56,7 @@ engine) · [docs/validation.md](../../docs/validation.md) (gate 1: the potential
 | DVR | discrete variable representation: the wave packet's values on a grid of orientations (θ, φ), where V is a plain multiplication |
 | exp(iA) | the potential's factor in the split-operator time step, A = −V dt at each grid point |
 | backend | where the wave packet lives and is propagated: the CPU or the GPU (`src/propagation/`, `src/cuda/`) |
-| gate 1 | the regression test that compares the C++ potential with the Fortran's ([validation.md](../../docs/validation.md)) |
+| gate 1 | the regression test that compares the C++ potential with the Fortran's ([validation.md](../../docs/validation.md#gate-1-potential)) |
 | first touch | the first write of a memory page decides which processor socket holds it |
 | Fourier star | the set of cosines that a point group maps into each other: a symmetric Fourier term |
 | `.SEQ.` | the Fortran's case-insensitive string comparison |
@@ -427,7 +428,7 @@ the hard wall (`SymmetricPotentialGrid.HardWallIsBitwiseTheFullGrid`), to the PE
 On every ported surface V is the Fortran's to rounding. Gate 1 compares V_asy to ≤ 1e-14 and the 6D potential to
 ≤ 1e-13 of max(|V|, 1 eV); 3e-13 on the real SRP48 data set, 1e-12 for the SCM, whose terms reach ±125 eV, and with
 PES morphing also 64 ε times the largest |V| of each (Z, r) point, whose rounding the morph spreads over the point
-([docs/validation.md](../../docs/validation.md)).
+([docs/validation.md](../../docs/validation.md#gate-1-potential)).
 
 <details>
 <summary>Rounding, and the same values organised differently</summary>
@@ -505,8 +506,8 @@ object library `spodvr_strict_objects`), so that ΔV stays bitwise the Fortran's
 
 - `value` is called on the grid and off it, and from several OpenMP threads at once: it must be `const` and
   thread-safe, and return eV in the coordinates of §1.
-- `iz` and `ir` are grid indices, a hint for a PES tabulated on the grid; no ported PES uses them. What each caller
-  passes:
+- `iz` and `ir` are grid indices, a hint for a PES tabulated on the grid; no ported PES uses them (nz_potential: the
+  number of Z points below Z_asymptotic, on which V is stored). What each caller passes:
 
   | Caller | x, y, θ, φ | Z, r | iz, ir |
   |---|---|---|---|
@@ -526,34 +527,12 @@ object library `spodvr_strict_objects`), so that ΔV stays bitwise the Fortran's
   not reach ZAsymptotic"), and beyond it the PES should equal V_asy, or V steps there (§1, §2.3). Check the step with a
   `write2DPES` cut across it.
 
-### Adding a PES, step by step
+### Adding a PES
 
-The full checklist is "A new potential energy surface" in
-[docs/developer_guide.md](../../docs/developer_guide.md#a-new-potential-energy-surface); it lacks step 5 below.
-
-1. A class implementing `Potential` with the conventions of §1, the symmetry centre at the origin. Copy an existing
-   PES as a template.
-2. Its `.cpp` in the source list of `CMakeLists.txt` (next to `src/potential/hard_wall_potential.cpp`). — The build
-   fails to link.
-3. Its SystemID in `make_potential` and `potential_is_implemented` (`potential_factory.cpp`). — An input with it fails
-   with "unknown system ID".
-4. Data files, if any, in `potentials/`; a path to them is a new input key, so the "A new input key" checklist of the
-   developer guide applies too. — `Docs.Consistency` fails on an undocumented key.
-5. A unit test in `tests/test_potential.cpp` (system parameters, values, symmetry). — Until step 6 it is the PES's only
-   test.
-6. A Fortran reference case in `tests/reference/` with a `MANIFEST.tsv`, listed in the `INSTANTIATE_TEST_SUITE_P` lists
-   of `tests/test_regression_pes.cpp`, in `tools/fortran_reference/regenerate_all.sh` and in
-   `required_reference_cases`. — `ReferenceManifest.FilesMatch` fails without the manifest; a missing reference file
-   makes gate 1 skip, which fails the ctest `RegressionPes` (required cases fail the gate itself).
-7. With a point group: the symmetry tests (`tests/test_potential_symmetry.cpp`). — `SymmetryCheck.*` once added.
-8. The wave-packet designer's system parameters (`tools/wave_packet_designer/program/potential_systems.py`). — Nothing
-   notices.
-9. The docs: `SystemID` in [input_schema.md](../../docs/input_schema.md), a row in
-   [port_status.md](../../docs/port_status.md), the README's table of potentials, the table of §2 here. — Nothing checks
-   the SystemID list.
-
-When porting a Fortran PES: copy the literals verbatim, keep the order of operations, and look for quad-precision
-literals (`…d0`, `DFLOAT`) and `**` with integer exponents (`fortran_integer_power`).
+Read §1, §3 and the contract above first. The steps, in order and each with the check that notices it
+forgotten (or a note that nothing does), are the checklist
+[A new potential energy surface](../../docs/developer_guide.md#a-new-potential-energy-surface) of the developer
+guide; its last step lists what changes here (the introduction, §2, §6 and §7).
 
 ### Changing the code that is here
 

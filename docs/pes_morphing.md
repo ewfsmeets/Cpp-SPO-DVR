@@ -334,7 +334,7 @@ reference scripts write the Fortran's `pesmorphparameters.dat` from the case's i
 | `cu111_dailight_morph_small` | `cu111_dailight_small` (JMax 4) with five terms: zero indices with `cons`, odd mJ, odd J, n and m up to 2 | 1, 2 |
 | `cu111_dailight_morph_oblique` | `cu111_dailight_oblique` (JMax 3) with five terms: the homonuclear grid of odd JMax, where θ = π/2 is not a node and every stored θ is mirrored | 1, 2 |
 | `cu111_dailight_morph_hetero` | the five terms with `HomoNuc` false and HD masses (the Fortran refuses equal masses for a heteronuclear molecule, `InputNew.f90 ValidateInput`): the full θ grid, nothing mirrored | 1, 2 |
-| `cu111_dailight_morph_short` | 1000 steps on the morphed PES of `cu111_dailight_morph_small` | 3, 4 on the CPU and the GPU (`RegressionPropagation.Gate3DaiLightMorphShort`, `CudaRegressionPropagation.Gate3DaiLightMorphShort`); margins in [validation.md](validation.md) |
+| `cu111_dailight_morph_short` | 1000 steps on the morphed PES of `cu111_dailight_morph_small` | 3, 4 on the CPU and the GPU (`RegressionPropagation.Gate3DaiLightMorphShort`, `CudaRegressionPropagation.Gate3DaiLightMorphShort`); margins in [validation.md](validation.md#gate-3-pes-morphing) |
 
 **The gate-1b tolerance.** In the `Fortran` mode every value of V at a (Z, r) point is re-expanded from all values of
 that point. The rounding of the largest |V| there, the repulsive wall (of order 1e4 hartree: 1.7e4 in the Fortran
@@ -350,13 +350,13 @@ difference. The morph cases therefore allow, at each value,
 
 with ε = 2.2e-16 and the second maximum over the C++ values of the whole (Z, r) point (`block_scaled_floors`,
 `tests/pes_gate.hpp`). The worst value of the three cases, with oneMKL or FFTW, reaches 26.5 of the 64 [gate];
-the per-case table is in [validation.md](validation.md).
+the per-case table is in [validation.md](validation.md#gate-1-pes-morphing).
 
 **Negative tests** (`RegressionPesMorphNegative`, `tests/test_regression_pes.cpp`, a ctest of its own so that a moved
 count cannot hide the gates of the other cases): realistic mistakes fail the gate of
 `cu111_dailight_morph_small` far above the tolerance: morphing off (every compared value fails: the `Fortran` mode
 changes every value), the `Corrected` mode instead of the `Fortran` mode, and n and m swapped. The pinned counts and
-differences are in [validation.md](validation.md#gates).
+differences are in [validation.md](validation.md#gate-1-pes-morphing).
 
 **Unit tests** (`tests/test_potential_morphing.cpp`, `ctest -R PotentialMorphing`):
 

@@ -322,7 +322,7 @@ complete list; where the two disagree, this file is right and the guide is stale
   the states in order of energy, give each the Fortran's sign (the first local maximum of |ψ| seen from the last
   grid point is positive) and normalise it (`src/gasphase/fourier_grid_hamiltonian.cpp`). The two algorithms round
   differently: gate 2 allows 1e-12 relative on the energies and 1e-10 on ψ of the analysed levels (1e-10 on the
-  energies of the others); the margins: [validation.md](validation.md#gates), gate 2. On the thesis grid the
+  energies of the others); the margins: [validation.md, gate 2](validation.md#gate-2-gas-phase-rovibrational-states). On the thesis grid the
   initial-state energy differs by 1.2e-15 hartree
   ([validation_thesis_fig5_3_dz](validation_thesis_fig5_3_dz/README.md)).
 

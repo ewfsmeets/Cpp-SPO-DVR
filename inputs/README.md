@@ -216,7 +216,7 @@ waves, a high one reflects slow ones.
   surface region towards ZStart: a `ZSpOptLow…` absorber also absorbs incoming amplitude. In the
   gate case `cu111_dailight_short_lowz` (both weak, from −2 to `Zana` = 8) the specular one absorbed
   1.6 % of the norm by t = 2000, the scattering one 0.02 % (C++ runs with one of them removed,
-  2026-11-12; [validation.md](../docs/validation.md)).
+  2026-11-12; [validation.md](../docs/validation.md#gate-3-the-low-z-absorbers)).
 - **The trap:** an absorber's strongest end (Start of a low-Z absorber, End of the others) lying
   exactly on a grid point. The grid points here are `ZStart + i·dZ` in double precision; the
   Fortran rounds the same expression from quad precision, so some points differ by one ulp

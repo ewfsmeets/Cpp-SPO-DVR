@@ -217,7 +217,7 @@ quad precision, so the point is computed in quad and rounded once to double. The
 the hard-wall reference r grid (56 points, 0.8–9.05 bohr) at 13 of the points
 ([fortran_deviations.md](../../docs/fortran_deviations.md)). The project accepts this: the asymptotic potential
 agrees to ≤ 10⁻¹⁴ and the 6D potential to about 5·10⁻¹⁴ relative (gate 1, the acceptance test of the potential
-against the Fortran, tolerance 10⁻¹³; [docs/validation.md](../../docs/validation.md)).
+against the Fortran, tolerance 10⁻¹³; [docs/validation.md](../../docs/validation.md#gate-1-potential)).
 
 It matters only when such a point lies on an absorber's strongest end. Then one code counts it inside and
 multiplies it by exp(−1.5·V₀·dt) in every step, and the other counts it outside and multiplies by 1. Lying on a

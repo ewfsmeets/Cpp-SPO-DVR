@@ -53,7 +53,7 @@ program stops with a "not supported" message (exit code 3).
 | Surface grid (`nX`, `nY`) | FFT grid over the surface unit cell, whose lattice and skew angle the PES defines | **ported** | [input_schema](input_schema.md#required-keys) |
 | Rotational basis (`JMax`, `MJMax`) | spherical harmonics up to JMax, on a Gauss–Legendre grid in θ and an FFT grid in φ | **ported** (`MJMax ≤ 0` means JMax, as in the Fortran) | [fortran_deviations: MJMax <= 0](fortran_deviations.md#mjmax-zero) |
 | mJ-specific angular grid (`SymmetryInPhi`, no input key) | for a PES without φ dependence: mJ fixed at MJIn and a θ grid for that mJ only | **not ported**: hard-coded off in the Fortran (`setupdvr.f90`), so unreachable there too | [src/grids/README.md](../src/grids/README.md) |
-| Gas-phase states | the potential far from the surface, V_asy(r), and its rovibrational states (Fourier grid Hamiltonian) | **ported** | [validation](validation.md#gates) |
+| Gas-phase states | the potential far from the surface, V_asy(r), and its rovibrational states (Fourier grid Hamiltonian) | **ported** | [validation](validation.md#gate-2-gas-phase-rovibrational-states) |
 | Initial wave packet (`EMinWP`, `EMaxWP`, `Z0`, `VIn`, `JIn`, `MJIn`, `TolSp`) | a Gaussian in Z at Z0 that spans the energies EMinWP to EMaxWP, times the initial state (v, j, mJ) | **ported** (`TolSp` is required: the Fortran has no default) | [inputs/README](../inputs/README.md#3-the-wave-packet-is-set-by-its-energy-range) |
 | Oblique incidence (`EParallel`, `PhiParallel`) | the parallel translational energy and its azimuth, by a momentum shift on the x, y grid | **ported** | [input_schema](input_schema.md#required-keys) |
 
@@ -61,7 +61,7 @@ program stops with a "not supported" message (exit code 3).
 
 | Feature | What it does | Status | Details |
 |---|---|---|---|
-| Split-operator propagation (`tStart`, `tEnd`, `dtStep`, `nStep`) | exp(−iT·dt/2) exp(−iV·dt) exp(−iT·dt/2) per step: the kinetic energy in Z, r, x and y by FFTs; the rotational energy, diagonal in the rotational basis, in half steps on either side of V, which acts on the angular grid | **ported** | [validation](validation.md#gates) |
+| Split-operator propagation (`tStart`, `tEnd`, `dtStep`, `nStep`) | exp(−iT·dt/2) exp(−iV·dt) exp(−iT·dt/2) per step: the kinetic energy in Z, r, x and y by FFTs; the rotational energy, diagonal in the rotational basis, in half steps on either side of V, which acts on the angular grid | **ported** | [validation](validation.md#gate-3-propagation) |
 | Two grids (`ProjOp: 2`) | the initial channel on the long specular grid, the rest of the wave on the scattering grid | **ported** | [input_schema](input_schema.md#required-keys) |
 | Single grid (`ProjOp: 1`, `0`) | 1: moves the specular wave onto the scattering grid once little of it lies beyond that grid; 0: one grid from the start | **not planned**: 1 is a legacy option, and the Fortran rejects 0 itself; both are input errors | [fortran_deviations: ProjOp = 1](fortran_deviations.md#projop-1) |
 
@@ -71,8 +71,8 @@ Ported:
 
 | Feature | What it does | Status | Details |
 |---|---|---|---|
-| `HardWallPES` | test potential: a 1/Z⁴ wall on an H₂ curve in r, without x, y, θ, φ dependence | **ported** | [validation](validation.md#gates) |
-| `H2Cu111DaiLight` | H₂/Cu(111): the analytic LEPS PES of Dai and Zhang (J. Chem. Phys. 102, 6280 (1995); the DZ PES of the thesis), called Dai–Light in the Fortran and in the test and case names | **ported** | [validation](validation.md#gates) |
+| `HardWallPES` | test potential: a 1/Z⁴ wall on an H₂ curve in r, without x, y, θ, φ dependence | **ported** | [validation](validation.md#gate-1-the-hard-wall) |
+| `H2Cu111DaiLight` | H₂/Cu(111): the analytic LEPS PES of Dai and Zhang (J. Chem. Phys. 102, 6280 (1995); the DZ PES of the thesis), called Dai–Light in the Fortran and in the test and case names | **ported** | [validation](validation.md#gate-1-the-corrugated-cu111-cases) |
 | `H2Cu111Persson` | H₂/Cu(111): analytic LEPS of Persson et al. (J. Chem. Phys. 110, 2240 (1999); the ER PES of the thesis, ER = Eley–Rideal) | **ported** (a lattice-period quirk kept) | [fortran_deviations: Persson PES quirk](fortran_deviations.md#persson-pes-quirk) |
 | `CRPlibrary` (`CRPlibDataSet`) | any C3v, C4v or C6v data set of the Fortran CRP library (M. Wijzenbroek's implementation of the corrugation reducing procedure of Olsen et al., J. Chem. Phys. 116, 3841 (2002)) | **ported** ([deviations](fortran_deviations.md#crp-library-srccrplib-systemid-crplibrary)) | [crp_library](crp_library.md) |
 | `CRPDistrtSurface` (`CRPlibDataSet` and the SCM keys; new in 5.20) | a CRP data set plus the static corrugation model (SCM) of one snapshot of a distorted slab | **ported** (position files v2/v3 only, SCM D5; [SCM deviations](fortran_deviations.md#scm-distorted-surface-pes-srcpotentialscm-systemid-crpdistrtsurface)) | [scm](scm.md), [keys](input_schema.md#scm-keys-systemid-crpdistrtsurface) |
@@ -136,17 +136,17 @@ per system.
 
 | Feature | What it does | Status | Details |
 |---|---|---|---|
-| Analysis line (`Zana`, `dtAna`) | projects ψ at Z = Zana on the asymptotic channels every dtAna (Balint-Kurti coefficients) | **ported** | [validation](validation.md#gates) |
+| Analysis line (`Zana`, `dtAna`) | projects ψ at Z = Zana on the asymptotic channels every dtAna (Balint-Kurti coefficients) | **ported** | [validation](validation.md#gate-4-on-the-fly-analysis) |
 | Specular analysis line (`DynamZSpAna`, `ZAnaSp`) | where the initial channel is analysed on the specular grid: following the packet's tail inwards, or fixed | **ported** (Fortran quirks kept) | [inputs/README](../inputs/README.md#6-the-specular-analysis-line) |
 | Analysed channels (`VAna`, `JAna`, `DifOrdAna`) | the vibrational, rotational and diffraction states analysed; by default the open ones | **ported**, with upstream's fixes of r1726/r1727 (the highest open j searched from JIn; JIn < JAna, VIn < VAna; [fortran_bugs/analysis_limits.md](fortran_bugs/analysis_limits.md)) and [analysis D3](fortran_deviations.md#analysis-d3) | [input_schema](input_schema.md#optional-keys-fortran-defaults) |
 | Diffraction orders | the order of each diffraction channel, per surface point group | **deviation**: derived from the reciprocal lattice; the same orders | [fortran_deviations: Diffraction order](fortran_deviations.md#diffraction-order) |
 | Analysis energies (`NrOfEs`) | the NrOfEs collision energies at which S is computed | **ported** (NrOfEs < 2 is an input error, as upstream since r1719: [analysis D1](fortran_deviations.md#analysis-d1)) | [input_schema](input_schema.md#required-keys) |
-| S matrix and probabilities | the energy-resolved S matrix from the BK coefficients during the run: state-to-state, diffraction and reaction probabilities | **ported** | [validation](validation.md#gates) |
+| S matrix and probabilities | the energy-resolved S matrix from the BK coefficients during the run: state-to-state, diffraction and reaction probabilities | **ported** | [validation](validation.md#gate-4-on-the-fly-analysis) |
 | Mean final energies | the mean vibrational, rotational and diffraction energy of the scattered molecules | **partly ported**: the means per final v are not written | [fortran_deviations: Output not reproduced](fortran_deviations.md#output-not-reproduced) |
 | Fine analysis | FFT of the BK time series (the records up to tEnd, cut to the largest valid FFT length that fits) onto the spectral grid, interpolated to the analysis energies | **deviation**: two Fortran interpolation bugs fixed | [fortran_bugs/fine_analysis.md](fortran_bugs/fine_analysis.md) |
 | Optional tables (`writeProbs`, `writeRDProbs`, `writeSMatrix`) | the state-to-state probabilities per (v, j, mJ, n, m); the probabilities per diffraction order; the S matrix on the spectral grid | **ported** (as TSV files; the C++ always writes `s_matrix.tsv`, and `writeProbs` adds `probabilities_rovib.tsv`) | [output_files](output_files.md#results-tab-separated-tables) |
 | Flux analysis (`doFluxAnalysis`, `rFluxAnalysis`, `EMinFluxAna`, `EMaxFluxAna`, `DeltaEFluxAna`) | the reaction probability from the flux through r = r_c, and its (x, y) density | **not ported**: a propagating run refuses it; its input checks are ported (two of them were wrong in the Fortran until r1714 and r1719: [flux Q1](fortran_deviations.md#flux-q1), [flux Q2](fortran_deviations.md#flux-q2)) | [flux_analysis_findings](flux_analysis_findings.md#1-status-2026-11-14) |
-| Averages (`dtAve`) | the norm, ⟨Z⟩, ⟨r⟩ and the rest norm (between the two analysis lines) every dtAve | **ported** | [validation](validation.md#gates) |
+| Averages (`dtAve`) | the norm, ⟨Z⟩, ⟨r⟩ and the rest norm (between the two analysis lines) every dtAve | **ported** | [validation](validation.md#gate-3-propagation) |
 
 ## Restart files
 

@@ -127,7 +127,7 @@ On the dynamics grid the PES is evaluated tens of millions of times (microsecond
   the full one bitwise at the representatives and to ≤ 1.6e-13 of max(|V|, 1 eV) elsewhere, and
   the self-check finds ≤ 6e-13 eV. Leave it off only for bitwise comparisons with the Fortran.
 - Gate 1 also runs with `UseSymmetry` against the full Fortran potential
-  (`CrpSymmetric/RegressionPes`, [validation.md](validation.md)).
+  (`CrpSymmetric/RegressionPes`, [validation.md](validation.md#gate-1-the-crp-library)).
 
 Inside the library, the speed-ups leave every result bitwise unchanged (`crplib::EvaluationOptions`;
 the tests compare with them switched off, `tools/benchmark/crp_timing.cpp` times both):
@@ -190,7 +190,7 @@ of the text files is tested in `tests/fortran_text/`, CTest prefix `FortranText.
   evaluates point lists on the synthetic data sets
   (`tools/fortran_reference/run_crp_reference.sh`).
 - Gates 1 and 2 of the program on the same data sets (`tests/reference/crp_*_synthetic_small`,
-  [validation.md](validation.md)).
+  [validation.md](validation.md#gate-1-the-crp-library)).
 
 ### Mutation check
 
@@ -259,7 +259,7 @@ references 5.24 r1713 and r1727 give bitwise the same driver outputs and potenti
 - **Against the Fortran program** (gates 1/2, `tests/reference/crp_cu111_srp48_small`, the upstream
   input on coarse grids with VMax imposed): V_asy, the 6D potential (with and without `UseSymmetry`; the case
   allows 3e-13 because of CRP D4) and the rovibrational states pass; the margins:
-  [validation.md](validation.md#gates).
+  [validation.md](validation.md#gate-1-the-crp-library).
 - **On the upstream production grid** (C++, potential only, `UseSymmetry` + `nPhisOptimal`;
   nX = nY = 20, JMax 18, MJMax 12): 77 of 400 (x, y) points computed, self-check 9.2e-14 eV,
   40 of 64 r points beyond Rmax = 2.3 Å (clamped), no (Z, r) point without data; 82 s on 4

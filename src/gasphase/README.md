@@ -202,7 +202,7 @@ point the rule picks depends on the grid; it is a convention, the same in both c
 
 What depends on it: the BK coefficients are overlaps with u_vJ, so the **phases** of the S-matrix elements change
 sign with u_vJ. |S|² and every probability do not. Gate 4 (the comparison with the Fortran's on-the-fly analysis,
-[docs/validation.md](../../docs/validation.md)) compares the phases, so the convention must match the Fortran's,
+[docs/validation.md](../../docs/validation.md#gate-4-the-s-matrix-rows-of-fort25)) compares the phases, so the convention must match the Fortran's,
 whatever eigensolver is used.
 
 ---
@@ -315,10 +315,10 @@ E = 0.2584 eV = ⟨V_asy⟩ 0.1282 eV + ⟨T_r⟩ 0.1301 eV.
 
 ## 5. Differences from the Fortran code, and why
 
-Gate 2 of the validation ([docs/validation.md](../../docs/validation.md)) compares the gas phase with the Fortran's:
+Gate 2 of the validation ([docs/validation.md](../../docs/validation.md#gate-2-gas-phase-rovibrational-states)) compares the gas phase with the Fortran's:
 for the analysed levels the energies to 1e-12 relative and the wave functions to 1e-10 in max |Δu|, the other levels'
 energies to 1e-10 relative, and the analysis limits exactly. The measured margins:
-[docs/validation.md](../../docs/validation.md#gates), gate 2.
+[docs/validation.md, gate 2](../../docs/validation.md#gate-2-gas-phase-rovibrational-states).
 
 | What | Fortran (`GasPhase.f90`, `FourierGridHamiltonian.f90`) | C++ | Why |
 |---|---|---|---|

@@ -1,6 +1,6 @@
 # Negative tests of tools/check_docs.py (ctest Docs.UndocumentedKeyFails, Docs.StaleAllowlistRowFails,
-# Docs.UpstreamPinMismatchFails, Docs.SubscriptAnchorFails; docs/CONTRIBUTING.md "Testing"): the checker must
-# exit 1 and name the fault when
+# Docs.UpstreamPinMismatchFails, Docs.SubscriptAnchorFails, Docs.GateWithoutHeadingFails;
+# docs/CONTRIBUTING.md "Testing"): the checker must exit 1 and name the fault when
 #   undocumented-key  src/input/json_input.cpp reads a key that docs/input_schema.md does not name
 #                     (on a minimal copy of those two files in WORK, which is first shown to be clean);
 #   stale-allowlist   the allow-list has one more row, which suppresses nothing (on the source tree);
@@ -8,10 +8,12 @@
 #                     than the pin in reference_config.sh, or FORTRAN_REF_ID is not the pinned build
 #                     (on copies of the two files, first shown to be clean);
 #   subscript-anchor  a link to a heading with "H₂" keeps the subscript in its anchor, which GitHub
-#                     drops (on two small files in WORK; the anchor without it is first shown to pass).
+#                     drops (on two small files in WORK; the anchor without it is first shown to pass);
+#   gate-heading      a test named Gate3... has no "### Gate 3:" heading in "## Gates" of docs/validation.md
+#                     (on copies of that file and tests/test_regression_propagation.cpp, first shown to be clean).
 # Usage: cmake -DPYTHON=<python3> -DCHECKER=<tools/check_docs.py> -DROOT=<source tree>
 #              -DWORK=<scratch directory, recreated>
-#              -DCASE=undocumented-key|stale-allowlist|upstream-pin|subscript-anchor
+#              -DCASE=undocumented-key|stale-allowlist|upstream-pin|subscript-anchor|gate-heading
 #              -P tools/check_docs_negative_test.cmake
 # Environment: none read. Run time: under a second per case.
 
@@ -93,7 +95,24 @@ elseif(CASE STREQUAL "subscript-anchor")
   run_checker(0 "check_docs: 0 finding" ${args})
   file(WRITE ${WORK}/b.md "# B\n\n[the data](a.md#the-data-h₂cu111)\n")
   run_checker(1 "b.md:3: links: anchor \"#the-data-h₂cu111\" is not a heading of a.md" ${args})
+elseif(CASE STREQUAL "gate-heading")
+  file(COPY ${ROOT}/docs/validation.md DESTINATION ${WORK}/docs)
+  file(COPY ${ROOT}/tests/test_regression_propagation.cpp DESTINATION ${WORK}/tests)
+  file(WRITE ${WORK}/allowlist.tsv "check\tfile\tmatch\treason\n")
+  set(args --root ${WORK} --checks gates --allowlist ${WORK}/allowlist.tsv)
+  run_checker(0 "check_docs: 0 finding" ${args})
+
+  file(READ ${WORK}/docs/validation.md doc)
+  set(heading "### Gate 3: propagation")
+  string(FIND "${doc}" "${heading}" position)
+  if(position EQUAL -1)
+    message(FATAL_ERROR "error: '${heading}' not found in docs/validation.md; update this test's heading")
+  endif()
+  string(REPLACE "${heading}" "### Propagation" doc "${doc}")
+  file(WRITE ${WORK}/docs/validation.md "${doc}")
+  set(expected "test_regression_propagation.cpp:[0-9]+: gates: test Gate3[A-Za-z]+ names gate 3, ")
+  run_checker(1 "${expected}which has no \"### Gate 3:\"" ${args})
 else()
-  message(FATAL_ERROR
-          "error: unknown CASE '${CASE}'; use undocumented-key, stale-allowlist, upstream-pin or subscript-anchor")
+  message(FATAL_ERROR "error: unknown CASE '${CASE}'; use undocumented-key, stale-allowlist, upstream-pin, "
+                      "subscript-anchor or gate-heading")
 endif()

@@ -104,40 +104,89 @@ The same rules as for the existing code; reviews check them.
 
 ## Checklists
 
-Each step names the test or check that notices when it is forgotten.
+Most steps name the test or check that notices when they are forgotten, or say that nothing does. The
+*gates* are the regression tests against the Fortran reference data ([validation.md](validation.md#gates)):
+1 the potential (1a V_asy(r), 1b the 6D grid, 1c the write2DPES cut), 2 the gas-phase states, 3 the propagation,
+4 the on-the-fly analysis, 5 the fine analysis.
 
 ### A new potential energy surface
 
-1. A class implementing `Potential` (`potential/potential.hpp`): `value()` in eV with the coordinate
-   conventions stated there (skewed x, y; θ from the surface normal, φ from the first lattice vector),
-   `system_parameters()`, `name()`. Copy an existing PES as a template. Add its `.cpp` to the source list of
-   `spodvr_core` in `CMakeLists.txt` (next to the other `src/potential/` files) — the link fails otherwise.
-   More on the interface, the coordinates and what a PES must satisfy:
-   [src/potential/README.md](../src/potential/README.md).
-2. Its `SystemID` in `make_potential` and `potential_is_implemented` (`potential/potential_factory.cpp`)
-   — if it is missing there, any input with it fails with "unknown system ID".
-3. Its data files, if any, in `potentials/` (tracked: the root `.gitignore` lets `potentials/` in although
-   it ignores `*.dat` elsewhere). A Fortran reference run sees a data file only when `stage_inputs` copies it
-   into the run directory (`STAGED_DATA` in `tools/fortran_reference/reference_config.sh`), and the C++
-   regression tests find one only when `resolve_repository_paths` (`tests/reference_case_input.hpp`) makes its
-   input path absolute: without them the Fortran run or the test does not find the file. Both handle the data
-   files that an input key names; a PES module that opens fixed file names (most unported ones) needs the file
-   copied into the run directory, as the Fortran's job scripts do (upstream `job.dir`, `POTSYSTEMDIR`).
-4. A Fortran reference case in `tests/reference/` (`tools/fortran_reference/`, with a `MANIFEST.tsv`;
-   for gate 1c also a `pes_cuts.json`) — `ReferenceManifest.FilesMatch` fails on a case without its
-   manifest. Then list the case in the `INSTANTIATE_TEST_SUITE_P` lists of
-   `tests/test_regression_pes.cpp` (`RegressionPes`, and `RegressionPesCut` for the cuts) and in
-   `tools/fortran_reference/regenerate_all.sh`: nothing notices a case missing there. A missing
-   reference file makes the case skip, and ctest's `RegressionPes` (one test for the program's PES gates) fails
-   on that skip ([CONTRIBUTING](CONTRIBUTING.md#selecting-tests)); `required_reference_cases` makes the case
-   itself fail. Name it in [validation.md](validation.md) (`Docs.Consistency` checks the
-   gate cases). A PES without a Fortran counterpart has no gate 1: say what replaces it.
-5. With `UseSymmetry` the PES self-check (`SymmetryTolerance`) runs at set-up; test the symmetry like
-   the existing PESs (`tests/test_potential_symmetry.cpp`).
-6. The wave-packet designer's system parameters per SystemID
-   (`tools/wave_packet_designer/program/potential_systems.py`): nothing notices it missing.
-7. Docs: `SystemID` in [input_schema.md](input_schema.md), the row in [port_status.md](port_status.md),
-   the README table — nothing checks the SystemID list; check it by hand.
+Read [src/potential/README.md](../src/potential/README.md) first: [§1](../src/potential/README.md#1-coordinates-and-conventions) (the coordinates and
+Z_asymptotic), [§3](../src/potential/README.md#3-from-the-pes-to-the-stored-grid) (what the run does to V) and
+[§8](../src/potential/README.md#8-writing-or-changing-a-pes) (the contract every PES satisfies); §2 describes the existing PESs.
+
+1. The class: `potential/<name>_potential.{hpp,cpp}` implementing `Potential` (`value()`, `system_parameters()`,
+   `name()`) in the coordinates of §1 and by the contract of §8: `value()` const, thread-safe and in eV; the
+   symmetry centre (a top site, say) at x = y = 0, and for C3v a mirror line along the Cartesian y axis (the
+   "mirror at 90°" of [src/symmetry/README.md §3](../src/symmetry/README.md#3-the-point-groups-and-the-lattice)).
+   The smallest template is `hard_wall_potential.{hpp,cpp}`; `crp_potential.{hpp,cpp}` shows a PES with a data
+   file and its `InputError`. Steps 5 to 7 notice a wrong convention.
+2. Its `.cpp` in the source list of `spodvr_core` in `CMakeLists.txt` (next to
+   `src/potential/hard_wall_potential.cpp`) — the link fails otherwise.
+3. Its `SystemID` in `potential/potential_factory.cpp`: the constant at the top, `potential_is_implemented`,
+   `make_potential` and the list in the error message at its end. Missing from the first three, an input with it
+   fails ("Unknown system ID" from the input checks, or "unknown system ID '…' (implemented: …)" from
+   `make_potential`); missing from the message, nothing notices. `Checks/InputViolation` (`tests/test_input.cpp`)
+   uses `H2Pt111` as its unknown SystemID: a port of that PES picks another one there — that row fails otherwise.
+4. Its data files, if any (an analytic PES has none):
+   - the files in `potentials/` (tracked: the root `.gitignore` lets `potentials/` in although it ignores
+     `*.dat` elsewhere);
+   - a path to them is a new input key: [A new input key](#a-new-input-key) applies too;
+   - the key in `STAGED_DATA` (`tools/fortran_reference/reference_config.sh`): `stage_inputs` then copies the file
+     into the Fortran's run directory and sets the key in its `DVR.inp` — the Fortran reference run does not find
+     the file otherwise. The case's `DVR.inp` already holds the short name `stage_inputs` writes (as the CRP cases
+     hold `dataset`), and the file goes into `FortranReference.StagingOfTheCasesUnchanged`
+     (`test_reference_tools.sh`), which fails otherwise;
+   - the key in `resolve_repository_paths` (`tests/reference_case_input.hpp`), which makes the path absolute — the
+     C++ regression tests do not find the file otherwise;
+   - the key in `RegressionHarness.DataPathsResolveAgainstTheRepositoryRoot`
+     (`tests/test_regression_propagation.cpp`): nothing notices it missing;
+   - a Fortran module that opens a fixed file name (most unported ones) has no `DVR.inp` key for it, so
+     `stage_inputs` cannot stage the file: extend `stage_inputs` and `staged_inputs` (which lists the inputs of
+     every MANIFEST line) to copy it into the run directory, as the Fortran's job scripts do (upstream `job.dir`,
+     `POTSYSTEMDIR`); a C++ key in place of the fixed name is a deviation
+     ([fortran_deviations.md](fortran_deviations.md)).
+5. Unit tests in `tests/test_potential.cpp`, as `Cu111Potentials.*`: the system parameters and `name()` through
+   `make_potential`; V periodic over the lattice; V invariant under the point group about x = y = 0; with
+   `HomoNuc` the exchange of the atoms, V(π − θ, φ + π) = V(θ, φ) (`HomonuclearExchange`; the symmetry
+   self-check does not test it); the gas phase at Z_asymptotic. A PES without CRP or SCM parts (`crp_potential()`
+   and `scm_potential()` empty) also goes into the list of `Potentials.OnlyCrpAndScmHaveTheirParts`. Nothing
+   notices missing unit tests; until step 6 they are the PES's only tests.
+6. A Fortran reference case: [A new regression case](#a-new-regression-case) (gates 1, 2 and 1c; gates 3 and 4
+   when the PES needs a propagation test of its own). Gate 1b allows 1e-13 of max(\|V\|, 1 eV)
+   (`potential_tolerance` in `tests/test_regression_pes.cpp`); a PES that needs more gets its own value in
+   `potential_tolerance_of`, the reason in [validation.md](validation.md#gate-1-potential) and a negative test that
+   fails it (as `RegressionPesScmNegative`). A PES without a Fortran counterpart has no gate 1: say in
+   validation.md what replaces it.
+7. If its point group is not `none`: a `SymmetryCheck.<Name>Passes` test (as `SymmetryCheck.DaiLightPasses`,
+   `tests/test_potential_symmetry.cpp`) and, if `UseSymmetry` is meant for it, a `"<case>+UseSymmetry"` entry in a
+   `RegressionPes` list (gate 1b on the reduced grid, as the CRP cases). Nothing notices them missing; at run time
+   `UseSymmetry` runs the PES self-check (`SymmetryTolerance`).
+8. The wave-packet designer (`tools/wave_packet_designer/`; [Changing code that a Python tool
+   copies](#changing-code-that-a-python-tool-copies)) — nothing notices it missing: the designer then treats the
+   SystemID as unknown:
+   - in `program/potential_systems.py` an `ANALYTIC_SYSTEMS` entry (Z_asymptotic, point group, lattice constants)
+     or, for parameters from a data set, the ID in `DATA_SET_SYSTEMS`; the new `.cpp` in its `Shadows:` lines;
+   - with built-in lattice constants, the PES in `test_lattice_constants_match_the_cpp` (the designer's
+     `tests/test_validate.py`);
+   - optionally its gas phase in `program/gas_phase_potentials.py`.
+9. The docs (nothing checks the SystemID list; check by hand):
+   - [input_schema.md](input_schema.md): the `SystemID` row and its list of implemented PESs;
+   - [port_status.md](port_status.md): a Fortran PES's row moves from "Not ported" to the ported table (a PES the
+     Fortran lacks gets a new row there); the "Other 5.19 features" row of [upstream_sync.md](upstream_sync.md)
+     covers the data-file PESs not ported, and a PES added upstream since 5.19 has its own row there;
+   - the four Fortran systems marked `PESMixingAlfa` in port_status.md take that key (the α of their own mix),
+     which the C++ refuses (`input/json_input.cpp`,
+     [fortran_deviations.md](fortran_deviations.md#not-ported-pes-cache)): porting one lifts that refusal and
+     changes those texts;
+   - the repository's `README.md`: the table of potentials and the count of the Fortran's potentials not ported;
+   - `src/potential/README.md`: the number of surfaces in the introduction and in §2's heading (its contents line
+     links that heading: `Docs.Consistency` fails on the old anchor), a §2.x section, the table of §2, the count in
+     §6 and the file table of §7;
+   - the PESs named in the module map above.
+
+A port of a Fortran PES module also follows [Porting a Fortran routine](#porting-a-fortran-routine); for a PES,
+copy every literal verbatim as well.
 
 ### A new input key
 
@@ -213,25 +262,45 @@ differ. The changes, what to do with them and which test notices:
    Fortran does not pre-register needs its type: `Name : REAL : value;`) and an `input.json` with the same
    parameters: nothing compares the two, so check them key by key. Grids and packet:
    [inputs/README.md](../inputs/README.md).
-2. The reference files from the scripts of `tools/fortran_reference/` (`run_setup_reference.sh <case>` for
-   gates 1 and 2, `run_propagation_reference.sh <case>` for gates 3 and 4, `run_pes_cut_reference.sh`,
-   `run_fine_analysis_reference.sh`); they write `MANIFEST.tsv`, without which `ReferenceManifest.FilesMatch`
-   fails. Add the same steps to `regenerate_all.sh`: nothing notices them missing.
-3. The tests: gates 1 and 2 as in step 4 of "A new potential energy surface"; gates 3 and 4 a
-   `run_gate("<case>", make_cpu_backend, References::required)` test in `tests/test_regression_propagation.cpp`,
-   its GPU twin in `tests/cuda/test_cuda_regression.cpp` and the measured gate-4 counts in `fort25_pins`
-   (`tests/regression_gate.hpp`): without them the gate fails with "no pinned gate-4 counts". Without
-   `References::required` a missing reference file makes the propagation test skip (green).
-4. The case in [validation.md](validation.md): `Docs.Consistency` fails on a case directory it does not name.
+2. The reference files, from the scripts of `tools/fortran_reference/`:
+   - `run_setup_reference.sh <case>` (gates 1 and 2), `run_pes_cut_reference.sh <case>` (gate 1c),
+     `run_propagation_reference.sh <case>` (gates 3 and 4), `run_fine_analysis_reference.sh <case> <variant>`
+     (gate 5);
+   - gate 1c reads the case's `pes_cuts.json`: one case of each PES carries one (copy
+     `tests/reference/cu111_dailight_small/pes_cuts.json`) — nothing notices a PES without cuts;
+   - the scripts also write the case's `MANIFEST.tsv` (the sha256 and provenance of every reference file) —
+     `ReferenceManifest.FilesMatch` fails without it;
+   - the same runs as lines of `regenerate_all.sh` (`setup <case>`, `pes_cut <case>`, `propagation <case>`,
+     `fine <case> <variant>…`) — nothing notices them missing.
+3. The tests:
+   - gates 1 and 2: the case in an `INSTANTIATE_TEST_SUITE_P(<Name>, RegressionPes, …)` list of
+     `tests/test_regression_pes.cpp`, for gate 1c also in the `RegressionPesCut` list, and in
+     `required_reference_cases` there — nothing notices a case missing from these lists. Without
+     `required_reference_cases` a missing reference file makes the case skip: ctest's `RegressionPes` (every test of that
+     program except the suites `RegressionPesScmNegative` and `RegressionPesMorphNegative`, as one test;
+     [CONTRIBUTING](CONTRIBUTING.md#selecting-tests)) fails on that skip, a direct run with a filter does not;
+   - gates 3 and 4: a `run_gate("<case>", make_cpu_backend, References::required)` test in
+     `tests/test_regression_propagation.cpp`, its GPU twin in `tests/cuda/test_cuda_regression.cpp` and the
+     measured gate-4 counts in `fort25_pins` (`tests/regression_gate.hpp`): without them the gate fails with "no
+     pinned gate-4 counts". Without `References::required` a missing reference file makes the propagation test
+     skip (green);
+   - gate 5: a `run_gate("<case>", "<variant>", References::required)` test in
+     `tests/test_regression_fine_analysis.cpp` and the measured count of negligible fort.25 rows in
+     `fort25_negligible_rows` there — without it the test fails with "no pinned fort.25 skips";
+   - `SpatialGrids.RepositoryInputsHaveNoGridPointWarnings` (`tests/test_grids.cpp`) counts the inputs in the
+     repository: raise its count — it fails otherwise.
+4. The case in its gate's subsection of [validation.md](validation.md#gates): `Docs.Consistency` fails on a case
+   directory it does not name. A new gate needs a `### Gate N:` heading there (`Docs.Consistency` fails on a
+   `GateN` test without one).
 
 ### Porting a Fortran routine
 
 1. Cite the routine in a short comment; keep the Fortran's order of operations where it decides the
    bits.
-2. Check its quad-precision literals and expressions (`-fdefault-real-8` promotes `…d0` and `DBLE`)
-   and its `**` with integer exponents (`fortran_integer_power`).
-3. Compare with a 5.24 reference built with `-O3` (`tools/fortran_reference/`), never the upstream
-   default flags.
+2. Check its quad-precision literals and expressions (`-fdefault-real-8` promotes `DOUBLE PRECISION`, `DFLOAT`,
+   `DBLE` and `…d0`) and its `**` with integer exponents (`fortran_integer_power`).
+3. Compare with the reference install of `tools/fortran_reference/` (`reference_config.sh`: r1727, the upstream
+   Fortran 5.24 with later fixes, built with `-O3`), never with the upstream default flags (fast-math and FMA).
 4. Record any deviation in [fortran_deviations.md](fortran_deviations.md) with a test; a new gate
    or a looser tolerance needs a negative test that makes it fail.
 5. Check the defaults the routine relies on (`globaldata.f90`) and whether the Fortran applies a default even
@@ -240,7 +309,8 @@ differ. The changes, what to do with them and which test notices:
    evaluates some exp/sin/cos/acos with libmvec, a few ulp from the scalar functions the C++ calls
    ([fortran_deviations.md](fortran_deviations.md)).
 6. Update the feature's row in [port_status.md](port_status.md) and, for an upstream change since 5.19, its
-   row in [upstream_sync.md](upstream_sync.md): nothing checks either.
+   row in [upstream_sync.md](upstream_sync.md) (for a PES: step 9 of
+   [A new potential energy surface](#a-new-potential-energy-surface)): nothing checks either.
 
 ### Changing code that a Python tool copies
 

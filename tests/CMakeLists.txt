@@ -101,6 +101,9 @@ add_test(NAME Docs.UpstreamPinMismatchFails
 add_test(NAME Docs.SubscriptAnchorFails
          COMMAND ${check_docs_negative} -DCASE=subscript-anchor
                  -DWORK=${CMAKE_CURRENT_BINARY_DIR}/check_docs_negative/subscript-anchor -P ${check_docs_negative_script})
+add_test(NAME Docs.GateWithoutHeadingFails
+         COMMAND ${check_docs_negative} -DCASE=gate-heading
+                 -DWORK=${CMAKE_CURRENT_BINARY_DIR}/check_docs_negative/gate-heading -P ${check_docs_negative_script})
 
 # spodvr --version names the git commit the program was built from (cmake/git_describe.cmake): in a git
 # checkout a commit, never "unknown" (the tests' run_program calls always get "unknown").

@@ -327,7 +327,7 @@ The potential folder turns the symmetry into a smaller potential ([src/potential
 
 Tests: `SymmetricPotentialGrid.DaiLightGathersTheFullGrid`, `SymmetricPotentialOperator.BitwiseEqualToTheExpandedPotential`,
 `SymmetricPropagation.AgreesWithTheFullPotential`; the gate case `cu111_dailight_short_sym` runs with C6v symmetry
-([docs/validation.md](../../docs/validation.md)).
+([docs/validation.md](../../docs/validation.md#gate-3-the-dailight-cases-at-normal-incidence)).
 
 The homonuclear exchange symmetry (θ → π − θ, φ → φ + π) is not handled here: the rotational basis takes only one
 J parity for a homonuclear molecule (`src/grids/`).

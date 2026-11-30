@@ -13,7 +13,7 @@ Checks (each finding is printed as `file:line: <check>: <what>; <how to fix>`):
   local-paths   tracked text files hold no ~/work path other than the Fortran trees and no plan
                 vocabulary (the thesis record docs/validation_thesis_fig5_3_dz/ is exempt)
   cli           the options of `spodvr --help` <-> the usage block of README "Running"
-  gates         every GateN test name has gate N in docs/validation.md; every case directory
+  gates         every GateN test name has a "### Gate N:" heading in docs/validation.md; every case directory
                 tests/reference/<case>/ (one with a DVR.inp) is named there
   env-vars      every SPODVR_* environment variable read by code, tests, tools or CMake is in a
                 living doc; retired variables appear only in their one allowed file. Report-only:
@@ -642,12 +642,12 @@ TEST_NAME = re.compile(r"\bTEST(?:_F|_P)?\(\s*(\w+)\s*,\s*(\w+)\s*\)")
 
 
 def gate_entries(lines: list[str]) -> set[int]:
-    """Gate numbers with a numbered entry ("N. ") in the "## Gates" section."""
+    """Gate numbers with a heading of their own ("### Gate N: ...") in the "## Gates" section."""
     gates, in_gates = set(), False
     for _, line in markdown_lines(lines):
         if line.startswith("## "):
             in_gates = line.strip() == "## Gates"
-        m = re.match(r"(\d+)\.\s", line)
+        m = re.match(r"### Gate (\d+):", line)
         if in_gates and m:
             gates.add(int(m.group(1)))
     return gates
@@ -670,8 +670,8 @@ def check_gates(repo: Repo) -> list[Finding]:
                                 "gates",
                                 f,
                                 number,
-                                f"test {name} names gate {gate.group(1)}, which has no entry in "
-                                f'"## Gates" of {VALIDATION}; add it or rename the test',
+                                f'test {name} names gate {gate.group(1)}, which has no "### Gate {gate.group(1)}:" '
+                                f'heading in "## Gates" of {VALIDATION}; add it or rename the test',
                                 line,
                             )
                         )
