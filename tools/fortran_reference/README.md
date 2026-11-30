@@ -220,7 +220,7 @@ others.
 ## Regenerating all references
 
 ```bash
-tools/fortran_reference/regenerate_all.sh      # about 45 min on 4 threads (see below)
+tools/fortran_reference/regenerate_all.sh      # about 47 min on 4 threads (see below)
 git status --short tests/reference tests/crplib/reference tests/scm/reference
 ```
 
@@ -232,12 +232,11 @@ inputs. Each step
 checks its required outputs; the end runs the `ReferenceManifest` check. Its list of steps is the
 list of reference cases: a new case adds its step in the commit that adds the case. The scratch
 directories of all runs stay in one new `mktemp -d` directory, printed at the start. The whole
-run takes about 45 min with the r1713 install on 4 threads: 2381–2538 s (2026-11-12) before the
-case cu111_dailight_short_lowz was added, whose run takes 158 s (2026-11-12), and the SCM cases
-scm_cu111_srp48_small* (8 + 9 s setup, 137 s propagation; 2026-11-15) and cu111_dailight_oblique (2 s setup,
-114 s propagation, under 1 s fine analysis; r1727 install, 2026-11-24) and the PES morphing cases
+run took 2378 s with the r1727 install on 4 threads (2026-11-23), before cu111_dailight_oblique (2 s
+setup, 114 s propagation, under 1 s fine analysis; 2026-11-24) and the PES morphing cases
 cu111_dailight_morph_small, _oblique, _hetero (9, 5, 11 s setup) and cu111_dailight_morph_short (324 s
-propagation; r1727 install, 2026-11-30); the
+propagation; 2026-11-30) were added: about 47 min with them. With the r1713 install it took 2381–2538 s
+(2026-11-12) before cu111_dailight_short_lowz (158 s) was added. The
 longest case, cu111_dailight_small with 7000 steps, took 1570 s when run alone (measured
 2026-11-11).
 Then compare the regenerated tree with the committed one ([below](#comparing-two-reference-trees)).
@@ -300,10 +299,11 @@ on the same line determines the double.
 to the 5.24 r1713 `-O3` build, measured on 2026-11-11, each with its reason; the regenerated tree
 of the switch passed it. [expected/r1727.tsv](expected/r1727.tsv) does the same for the switch from
 r1713 to r1727 (2026-11-23): the stdout label of r1725, and the initial state's fort.25 rows rotated by
-r1720 (class `initial_phase`). `ctest -R FortranReference.Compare` checks that it matches the committed
-files, that every class it allows
-passes, and that each fault fails: an edited number, a deleted file, an unknown label, a change
-of |S| or of a block header's sign in a fine `fort.25`, a BK change beyond the limit, NaN BK
+r1720 (class `initial_phase`). `ctest -R FortranReference.Compare` checks that r1727.tsv matches the committed
+files, that every class of r1713.tsv and the class `initial_phase`
+pass, and that each fault fails: an edited number, a deleted file, an added file without its MANIFEST line,
+an unknown label, a change of |S| or of a block header's sign in a fine `fort.25`, an initial-phase change
+other than the rotation (another row, |S|, P, the phase column, a header), a BK change beyond the limit, NaN BK
 coefficients, a printed number out of range, a changed number count, three MANIFEST faults, an
 install other than the expected file's, a fine-analysis line without `fort.22`, overlapping rows
 and a malformed expected file ([test_refdata.py](test_refdata.py)).
@@ -338,3 +338,6 @@ up to speed with, and the port status of each upstream change, are in
    `expected/<id>.tsv`, the pin, docs/upstream_sync.md (the commit, its svn revision and date, and
    the new rows; `tools/check_docs.py` fails while its commit differs from `FORTRAN_BUILD_COMMIT`
    or `FORTRAN_REF_ID` from `FORTRAN_BUILD_ID`) and the "Reference history" of [docs/validation.md](../../docs/validation.md#reference-history).
+   The check covers only docs/upstream_sync.md: `git grep -n '<old revision>' -- '*.md'` finds the other living
+   docs that name the reference (README.md, docs/port_status.md, docs/fortran_deviations.md, docs/validation.md);
+   update them in the same commit (dated records keep their revision).

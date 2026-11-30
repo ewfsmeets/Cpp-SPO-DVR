@@ -288,7 +288,8 @@ FIGURES = {
 }
 
 # The viewer (viewer.py): what each panel and control shows, for its help box and its Explain button. The keys of
-# CONTROLS are the sliders' names and the buttons' labels.
+# CONTROLS are the names viewer.py gives the sliders and the buttons (FrameViewer.help_for looks them up by name; a
+# button's label can differ, e.g. "Scale: per frame").
 PANELS = {
     "cell_map": (
         "The probability per area over the unit cell (bohr^-2; x along the first lattice vector, the cell drawn "

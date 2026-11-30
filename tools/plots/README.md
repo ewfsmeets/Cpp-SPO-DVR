@@ -8,6 +8,9 @@ segments is one run: give every segment's directory and the plots join them. The
 ([tools/wave_packet_designer](../wave_packet_designer/README.md)) checks an input before a run; this tool looks at
 what the run produced.
 
+Using the tool: [Running](#running), [The verdict](#the-verdict), [The viewer](#the-viewer), [Limits](#limits).
+Changing it: [Architecture](#architecture), [Tests](#tests).
+
 ## Running
 
 Once per checkout, `uv sync` (it builds the repository's Python environment, `.venv/`;
@@ -34,7 +37,7 @@ maps: the nearest grid point; default the lowest barrier's).
   bk_coefficients.bin holds the whole run, its averages.dat only that segment.
 - Each figure is written as `DIR/<stem>.png` (no metadata: reproducible bytes) and `DIR/<stem>.pdf`, a movie
   as `DIR/<stem>.gif` (GitHub plays it inline) and a PNG of its still (the last frame unless the movie names
-  another); a stem starts with its entry's name (`frame_movie_site1`: one movie per site). The report opens
+  another); a stem starts with its entry's name (`frame_movie_site1`: one movie per site, for the first four sites). The report opens
   with the verdict, then shows every figure whose files the run has, each with its title and what good looks
   like (`explanations.py`), and lists the figures it could not draw and why.
 - `plot` and `report` write only into `--out`, and there replace only files the tool wrote before (listed in
@@ -62,7 +65,7 @@ is a bug of the tool.
 | `potential_maps` | over the unit cell: the minimax barrier of each (x, y) point; V_min (V minimised over the DVR nodes) at the lowest barrier's (Z, r) or `--z`, `--r`; V_min at that Z and the gas-phase bond length; the sites and the lowest barrier's point marked | potential/ (`writePotential`), asymptotic_potential.dat |
 | `elbows` | V_min(Z, r) at the first four sites (or the lowest barrier's point) with the minimax barrier at the run's nodes and a path to it (or "no saddle"); V at the barrier's node with its own barrier | potential/, asymptotic_potential.dat |
 | `orientation` | V at every DVR node (θ, φ), as a map, at the barrier point of the site with the lowest barrier | potential/ with `PlotSites`, asymptotic_potential.dat |
-| `frame_movie` | a movie per site (or the cell's origin): ρ(Z, r) of the whole packet ψ_full at that (x, y) point, with V_min's contours when potential/ exists; its PNG is the frame when most of the packet is below zasymp | frames/ (`dtFrames`) |
+| `frame_movie` | a movie per site (the first four; without sites, the cell's origin): ρ(Z, r) of the whole packet ψ_full at that (x, y) point, with V_min's contours when potential/ exists; its PNG is the frame when most of the packet is below zasymp | frames/ (`dtFrames`) |
 | `xy_maps` | the probability over the unit cell below zasymp when most of the packet is there, and inside the r absorber (below zasymp, r ≥ r_c) when the most is there | frames/ |
 | `rotational_states` | P(J, mJ; Z) when most of the packet is below zasymp, and the J populations against time (χ beyond the scattering grid in the initial J) | frames/ |
 | `basis_edges` | left the probability at the top J and the top \|mJ\| (when below the top J); right how much the first and last r points (both grids) and the first Z points gain above the first frame, against the verdict's limit | frames/ |

@@ -1,6 +1,7 @@
 """Tests of refdata.py compare with expected/r1713.tsv (ctest FortranReference.Compare*), of the
-copies of refdata.py's lists (ctest FortranReference.ReferenceListsAgree), and of the help of manifest
-record (ctest FortranReference.ManifestRecordHelpNamesThePrograms).
+copies of refdata.py's lists (ctest FortranReference.ReferenceListsAgree), of the help of manifest
+record (ctest FortranReference.ManifestRecordHelpNamesThePrograms) and of the reading of printed numbers
+(ctest FortranReference.ThreeDigitExponent).
 
 Most tests build an OLD tree in the 5.19 style and a NEW tree in the 5.24 style (test_initial_phase_*
 and test_nproj_label: r1713 and r1727 style) in their scratch directory `work`, at the paths of real
@@ -47,6 +48,8 @@ FAIL line it prints:
                              config.yaml covers every tree; copies with a tree or NOT_A_CASE changed
                              are reported (5 lines)
   test_record_help           manifest record --help names the install's executable and both drivers
+  test_three_digit_exponent  a three-digit exponent without its letter (0.100000-119) reads, with its
+                             printed unit
 The tests that edit NEW's content run compare with --no-provenance, so that only the classification can fail
 them.
 

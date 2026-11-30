@@ -94,7 +94,7 @@ def save_changed_copy(source: InputFile, changes: dict[str, object], target: Pat
     """Writes the source text with `changes` applied to `target`; refuses to replace an existing file unless asked.
 
     `changes` maps JSON keys to new values (program/json_input.py key_of_field gives the key of a parameter
-    field). The front ends' "Save as" goes through here.
+    field). The window's "Save" and `suggest --output` go through here.
     """
     if target.exists() and not overwrite:
         raise InputFileError(f"{target} exists; choose another name or allow overwriting")

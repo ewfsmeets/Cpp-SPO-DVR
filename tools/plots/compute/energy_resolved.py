@@ -1,6 +1,6 @@
 """The stationary scattering state at one collision energy from the run's energy-resolved sums (energy_resolved/):
-psi_E = (s + s2s sigma in the initial channel) * (alpha / 2 pi)^(1/4) / M * k0 / sqrt(weight), the S matrix's own
-prefactor (src/analysis/s_matrix.cpp) without its channel factors, so that the incident wave has unit modulus per
+psi_E = (s + s2s sigma in the initial channel) * (alpha / 2 pi)^(1/4) / M * k0 / sqrt(weight), the S matrix's factor
+(src/analysis/s_matrix.cpp) with k_f = k0 and without its phase exp(i arg_f), so that the incident wave has unit modulus per
 unit-cell area: psi_E = exp(i (k0 - kz) Z0) (exp(-i k0 Z) phi_v(r) + scattered waves) exp(i K_par R) / sqrt(A), and
 A |psi_E|^2 integrated over r is 1 for the incident wave alone (A the unit cell's area). The constant phase
 exp(i (k0 - kz) Z0) (the packet's at Z0) is left in: densities do not see it. k0 is the S matrix's (without the

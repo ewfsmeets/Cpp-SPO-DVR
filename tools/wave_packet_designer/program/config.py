@@ -4,7 +4,7 @@ Shadows: src/input/config.hpp (InputParameters, DerivedParameters, PesMorphTerm)
 
 InputParameters is flat like the C++ struct: one field per input key, the JSON key and unit in the
 comment, the C++ default as the default. Keys the designer only type-checks (Title, the output switches
-such as writeSMatrix, the SCM and flux keys, …) have no field here; json_input.py lists every key. To add a
+such as writeSMatrix, the SCM keys and the flux keys but doFluxAnalysis, …) have no field here; json_input.py lists every key. To add a
 key: a field here and a row in json_input.py (tests/test_input_reading.py checks that every field has its
 row).
 Lengths are in bohr, energies in eV, masses in amu, times in atomic units.
@@ -55,7 +55,7 @@ class InputParameters:
     r_start: float  # RStart (bohr)
     dr: float  # dR (bohr)
     nr: int  # nR
-    nx: int  # nX (x and y enter only the memory estimate)
+    nx: int  # nX (x and y enter only the input checks and the memory estimate: no x, y grid is built)
     ny: int  # nY
     j_max: int  # JMax
     projection_operator: int  # ProjOp (only 2 is supported)

@@ -9,8 +9,9 @@
 #
 # Usage: tools/crp_mutation_check/run.sh [scratch_dir [index ...]]
 #   scratch_dir  default: a new mktemp -d directory;  index: only these mutations (default: all)
-# Output: one line per mutation. Exit 0 every mutation caught, 1 one survived or the baseline
-#   build or tests failed, 2 bad arguments.
+# Output: one line per mutation. Exit 0 no mutation survived (a mutation not applied or whose build
+#   failed is reported but does not count), 1 one survived or the baseline build or tests failed,
+#   2 bad arguments.
 # Environment: OMP_NUM_THREADS (build jobs and test threads, default 8);
 #   FETCHCONTENT_SOURCE_DIR_GOOGLETEST and FETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON (sources for an
 #   offline configure; default <repo>/build/_deps/googletest-src and .../nlohmann_json-src, cloned

@@ -246,8 +246,9 @@ def moment(psi: np.ndarray, operator: np.ndarray, volume_bohr4: float) -> np.nda
 def test_rotation_moments_equal_numpy(fixture_runs: Path, run: str) -> None:
     """The last record: p2_numerator_z = the moment of P2 (elements by quadrature) and rot_numerator_z = sum of
     |psi_s|^2 J(J+1) / (2 mu r^2) x the cell volume, to 1e-12 of the largest probability at a Z point (times the
-    largest J(J+1) / (2 mu r^2) for the energy). Negatives where the packet is (more than 1e-6 of that probability):
-    P2 replaced by cos^2, and J(J+1) / (mu r^2) (the 2 dropped), fail at every such Z point."""
+    largest J(J+1) / (2 mu r^2) for the energy). Negatives: P2 replaced by cos^2 fails at every Z point where the
+    packet is (more than 1e-6 of that probability); on the Dai-Light runs (the hard wall stays in J = 0),
+    J(J+1) / (mu r^2) (the 2 dropped) fails at more than MANY points."""
     directory = fixture_runs / run
     frames, info = read_frames([directory]), read_run_info(directory)
     psi, _ = psi_full_of(directory, frames, s2s_of(info, frames.nx, frames.ny))

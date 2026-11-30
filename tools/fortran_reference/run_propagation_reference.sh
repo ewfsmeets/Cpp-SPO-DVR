@@ -9,7 +9,7 @@
 #   fortran_fort21.bin     fort.21, the BK coefficients of every analysis step (gate 4)
 #   fortran_fort25.txt     fort.25, the state-resolved S-matrix elements and probabilities
 # and their lines in the case's MANIFEST.tsv (inputs: the DVR.inp and the staged data files of CRP
-# and SCM cases, reference_config.sh stage_inputs). All other Fortran output files stay in the
+# and SCM cases and the pesmorphparameters.dat of a PESMorphing case, reference_config.sh stage_inputs). All other Fortran output files stay in the
 # scratch directory. Refuses, before the run, to overwrite a file of these that differs from git
 # (require_unmodified).
 #

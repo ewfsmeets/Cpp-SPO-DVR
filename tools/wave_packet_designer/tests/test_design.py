@@ -220,7 +220,7 @@ def test_suggestion_for_the_dz_input() -> None:
 
 
 def test_suggestion_with_another_grid_start() -> None:
-    """With ZStart -2 (as hardwall_small) the grid points are ZStart + i dZ: the suggested Zana, absorber ends
+    """With ZStart -2.04 (near hardwall_small's -2) the grid points are ZStart + i dZ: the suggested Zana, absorber ends
     and grid sizes fit that grid, and the program accepts the input."""
     s = suggest(load_parameters(DZ_INPUT, z_start=-2.04), Settings())
     check(s.evaluation.accepted and failed_checks(s.evaluation) == [], f"{s.evaluation.findings}")

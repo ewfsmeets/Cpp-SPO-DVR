@@ -28,7 +28,7 @@ def compare(tmp_path, base_s, new_s, base_kib=1_000_000, new_kib=1_000_000):
 
 
 def test_equal_builds_pass(tmp_path):
-    """The same times (spread 0.67 %): within the bound; main exits 0."""
+    """Equal medians (spreads 0.67 % and 1.33 %): within the bound; main exits 0."""
     base, new = logs(tmp_path, "b", [30.0, 30.1, 29.9]), logs(tmp_path, "n", [30.0, 30.2, 29.8])
     assert compare_speed.main(["--base", *map(str, base), "--new", *map(str, new)]) == 0
 

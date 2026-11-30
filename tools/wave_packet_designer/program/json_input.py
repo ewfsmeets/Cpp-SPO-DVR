@@ -3,7 +3,7 @@
 Shadows: src/input/json_input.cpp (parse_input, read_required_keys, read_optional_keys, reject_unsupported_keys,
 check_while_reading, require_energy_or_factor, require_low_z_absorber, JsonReader)
 Shadows: src/input/validate_outputs.cpp (plot_site_fields)
-Shadows: src/input/morphing_input.cpp (pes_morph_term_fields, parse_pes_morph_mode)
+Shadows: src/input/morphing_input.hpp (pes_morph_term_fields), src/input/morphing_input.cpp (parse_pes_morph_mode)
 
 Not copied: check_scm_keys (the SCM keys are type-checked only) and the CRP data set itself.
 """
@@ -341,7 +341,8 @@ def report_unknown_keys(values: dict, reading: FindingList) -> None:
 
 
 def check_while_reading(values: dict, p: InputParameters, reading: FindingList) -> None:
-    """The checks the Fortran reader makes (check_while_reading), in its order; SCM keys excluded."""
+    """The checks of check_while_reading, in its order (SCM keys excluded), plus the PESMorphingMode value check
+    that the C++ makes in read_optional_keys."""
     reading.error_if(p.projection_operator == 0, "ProjOp", "ProjOp = 0 is not supported anymore.")
     reading.error_if(
         p.projection_operator == 1, "ProjOp", "ProjOp = 1 is a legacy option and not supported; use ProjOp = 2."

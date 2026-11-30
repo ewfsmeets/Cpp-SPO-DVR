@@ -8,6 +8,10 @@ of the program's rules (marked as such, see [Keeping up with the C++](#keeping-u
 The physics behind the choices (packet width, momentum margins, absorber lengths, …) is explained in
 [inputs/README.md](../../inputs/README.md); this tool applies it.
 
+Using the tool: [Running](#running), [What `check` reports](#what-check-reports),
+[What `memory` reports](#what-memory-reports), [Limits](#limits). Changing it: [Architecture](#architecture) (with
+[Keeping up with the C++](#keeping-up-with-the-c)), [Tests](#tests).
+
 ## Running
 
 Two ways, both from inside the repository (uv finds its `pyproject.toml` upward from where you start; paths
