@@ -1,6 +1,6 @@
-# Fine-analysis variant "empty" of hardwall_small (run_fine_analysis_reference.sh): ../DVR.inp with
-# onlyAnalysis and writeSMatrix on and the variant's tEnd / nStep; its C++ equivalent is ../input.json with the
-# same changes (tests/test_regression_fine_analysis.cpp).
+# Fine-analysis variant "empty" of hardwall_small (run_fine_analysis_reference.sh): ../DVR.inp (its
+# data-file paths staged, if any) with onlyAnalysis and writeSMatrix on and the variant's tEnd / nStep; its C++
+# equivalent is ../input.json with the same changes (tests/test_regression_fine_analysis.cpp).
 # Small hard wall regression case.
 # Grid/CAP/propagation parameters from J. Phys. Chem. C, Table 1, H2/Cu(211), column "0.2-0.6 eV, v0".
 # nX, nY, JMax, MJMax reduced to very small values; analysis settings chosen to satisfy the input checks.

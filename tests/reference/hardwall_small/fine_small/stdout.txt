@@ -1,5 +1,5 @@
 
-*** SPO-DVR program version 5.24 (Compiled using GNU for X86 on Nov 23 2026 at 13:44:10) run on 20261130 at 164013.556 ***
+*** SPO-DVR program version 5.24 (Compiled using GNU for X86 on Nov 23 2026 at 13:44:10) run on 20261130 at 193822.358 ***
 
 * Using the new style input format...
 * OpenMP enabled ...
@@ -241,7 +241,7 @@ reaches the gas phase, is the new asymptotic Z-value.
 
  * Initialising the HardwallPES module
 
- Total time for potential initialisation =  0.83099985E-05 secs
+ Total time for potential initialisation =  0.64699998E-05 secs
 
  * Grids are setup!
  * 5-Mode arrays are allocated!
@@ -9881,13 +9881,13 @@ WARNING: Diffractional basis too small to describe all open channels!
 
  CPU TIMES 
 
- Total computation                           0.0916 (a)
+ Total computation                           0.0811 (a)
 
                ...
 
  Propagating the wavefunction                0.0000 (b)
 
- Setup time                                  0.0722
+ Setup time                                  0.0639
 
  Saving the wave function for rerun          0.0000
 
@@ -9895,7 +9895,7 @@ WARNING: Diffractional basis too small to describe all open channels!
 
  Calculating and saving BK-coeffs            0.0000
 
- Asymptotic analysis                         0.0193
+ Asymptotic analysis                         0.0172
 
  Saving the flux coefficients                0.0000
 
@@ -9903,7 +9903,7 @@ WARNING: Diffractional basis too small to describe all open channels!
 
 -----------------------------------------------------
 
- Sum                                         0.0915 (a)
+ Sum                                         0.0811 (a)
 
                ...
 
@@ -9941,5 +9941,5 @@ WARNING: Diffractional basis too small to describe all open channels!
 
  FFTs along Y                                0.0000
 
- Time spent on FGH for asympwf               0.0367
+ Time spent on FGH for asympwf               0.0286
 

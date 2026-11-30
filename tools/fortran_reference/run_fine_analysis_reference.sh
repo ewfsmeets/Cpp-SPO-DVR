@@ -51,11 +51,13 @@ for variant in "${variants[@]}"; do
   inp="${scratch_dir}/DVR.inp"
   stage_inputs "${case_dir}" "${scratch_dir}"
   # The case's header points to "input.json in this directory", but this copy lives in fine_<variant>/:
-  # name the variant, its source and its C++ equivalent instead (comment lines only).
-  sed -i '/^# The C++ equivalent of this file is input.json in this directory/d' "${inp}"
-  sed -i "1i # Fine-analysis variant \"${variant}\" of ${case_name} (run_fine_analysis_reference.sh): ../DVR.inp with\\
-# onlyAnalysis and writeSMatrix on and the variant's tEnd / nStep; its C++ equivalent is ../input.json with the\\
-# same changes (tests/test_regression_fine_analysis.cpp)." "${inp}"
+  # name the variant, its source and its C++ equivalent instead (comment lines only; the phrase is a line of its
+  # own in most cases, the end of a line in some).
+  sed -i -e '/^# The C++ equivalent of this file is input.json in this directory/d' \
+    -e 's/ The C++ equivalent of this file is input\.json in this directory; keep both in sync\.$//' "${inp}"
+  sed -i "1i # Fine-analysis variant \"${variant}\" of ${case_name} (run_fine_analysis_reference.sh): ../DVR.inp (its\\
+# data-file paths staged, if any) with onlyAnalysis and writeSMatrix on and the variant's tEnd / nStep; its C++\\
+# equivalent is ../input.json with the same changes (tests/test_regression_fine_analysis.cpp)." "${inp}"
   cp "${case_dir}/fortran_fort21.bin" "${scratch_dir}/fort.22"
   set_field "${inp}" writeSMatrix TRUE
   echo 'onlyAnalysis: LOGICAL : TRUE;' >> "${inp}"

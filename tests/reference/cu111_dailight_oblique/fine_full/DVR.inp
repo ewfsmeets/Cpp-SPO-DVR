@@ -1,6 +1,6 @@
-# Fine-analysis variant "full" of cu111_dailight_oblique (run_fine_analysis_reference.sh): ../DVR.inp with
-# onlyAnalysis and writeSMatrix on and the variant's tEnd / nStep; its C++ equivalent is ../input.json with the
-# same changes (tests/test_regression_fine_analysis.cpp).
+# Fine-analysis variant "full" of cu111_dailight_oblique (run_fine_analysis_reference.sh): ../DVR.inp (its
+# data-file paths staged, if any) with onlyAnalysis and writeSMatrix on and the variant's tEnd / nStep; its C++
+# equivalent is ../input.json with the same changes (tests/test_regression_fine_analysis.cpp).
 # Oblique-incidence Dai-Light H2/Cu(111) case with J > 0 (gates 1-5, default ctest): ../cu111_dailight_short/DVR.inp
 # with JIn 1, MJIn -1, JMax 3, MJMax 3 (the odd-parity angular grid), EParallel 0.1 eV and PhiParallel 17 deg (the
 # momentum shift, the oblique analysis channels), and tEnd/nStep 2100 a.u., 1050 steps (the specular analysis line

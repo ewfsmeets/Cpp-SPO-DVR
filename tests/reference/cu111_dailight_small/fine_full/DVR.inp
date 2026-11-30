@@ -1,6 +1,6 @@
-# Fine-analysis variant "full" of cu111_dailight_small (run_fine_analysis_reference.sh): ../DVR.inp with
-# onlyAnalysis and writeSMatrix on and the variant's tEnd / nStep; its C++ equivalent is ../input.json with the
-# same changes (tests/test_regression_fine_analysis.cpp).
+# Fine-analysis variant "full" of cu111_dailight_small (run_fine_analysis_reference.sh): ../DVR.inp (its
+# data-file paths staged, if any) with onlyAnalysis and writeSMatrix on and the variant's tEnd / nStep; its C++
+# equivalent is ../input.json with the same changes (tests/test_regression_fine_analysis.cpp).
 # Small Dai-Light H2/Cu(111) regression case: the hardwall_small grids and propagation
 # parameters with nX = nY = 8 (C6v cell). The Dai-Light PES has zasymp = 15 bohr; it is switched
 # to the gas phase between ZminSwitch = 6 and ZmaxSwitch = 8 (zasymp becomes 8), so the hard wall
