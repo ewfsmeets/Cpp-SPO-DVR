@@ -123,6 +123,33 @@ derived from exactly the same parameters.
      quad-rounded) moves by −1.42e-12 eV (unscaled: 7.5e-13, −7.50e-13 eV). Small errors fail
      (`RegressionPesScmNegative`): P17/P18 read as Å at 35244 points, θ, φ swapped once at 39499,
      1.01× the tolerance at the largest |V| there only; 0.99× at the worst point passes.
+   - PES morphing (`PESMorphing`, [pes_morphing.md](pes_morphing.md)), in the default mode `"Fortran"` (the only one
+     the Fortran has; the reference scripts write its `pesmorphparameters.dat` from input.json with
+     `tools/fortran_reference/morph_file.py`): `cu111_dailight_morph_small` (`cu111_dailight_small`, JMax 4, with five
+     terms: zero indices with `cons`, odd mJ, odd J, n and m up to 2), `cu111_dailight_morph_oblique`
+     (`cu111_dailight_oblique` with the same kind of terms: JMax 3, the homonuclear grid of odd JMax, every stored θ
+     mirrored) and `cu111_dailight_morph_hetero` (`HomoNuc` false, HD masses: the full θ grid), gates 1 and 2. The
+     morph re-expands all of V at a (Z, r) point, so the rounding of the point's largest |V| (the repulsive wall, |V|
+     of order 1e4 hartree: 1.7e4 in the Fortran subsample of cu111_dailight_small) reaches every value there; both codes do so, and the last bits of their wall
+     values differ (the quad-precision grid points above). Gate 1b of these cases allows
+     max(1e-13·max(|V|, 1 eV), 64·ε·max|V| of the (Z, r) point), ε = 2.2e-16 (`block_scaled_floors`,
+     tests/pes_gate.hpp; the user's decision, 2026-11-30). Measured against r1727 (2026-11-30, C++ Release builds with
+     oneMKL and with FFTW; "per point": |ΔV|/max(|V|, 1 eV); "block": |ΔV|/(ε·max|V| of the point)):
+
+     | Case | FFT | Points | Per point: max | Points above 1e-13 | Block: max, median, q99, q99.9 |
+     |---|---|---|---|---|---|
+     | morph_small | oneMKL | 46861 | 3.86e-12 | 20 | 26.49, 0.33, 9.35, 19.29 |
+     | morph_oblique | oneMKL | 47005 | 3.98e-12 | 22 | 25.95, 0.56, 10.27, 19.45 |
+     | morph_hetero | oneMKL | 46916 | 8.18e-13 | 29 | 25.77, 0.35, 9.80, 19.62 |
+     | morph_small | FFTW | 46861 | 4.49e-12 | 19 | 25.96, 0.070, 9.47, 19.29 |
+     | morph_oblique | FFTW | 47005 | 2.67e-12 | 21 | 25.95, 0.55, 10.27, 19.39 |
+     | morph_hetero | FFTW | 46916 | 1.00e-12 | 19 | 26.46, 0.088, 9.67, 19.78 |
+
+     The per-point rule alone fails at 19–29 of about 47 000 points; the block ratio stays below 26.5 (margin 2.4).
+     FFTW gives similar maxima: the cause is the spread of the wall's last bits, not the FFT library.
+     Negative tests (`RegressionPesMorphNegative`, on `cu111_dailight_morph_small`): morphing off, the `Corrected`
+     mode instead of the Fortran's, and n and m swapped fail at 46 861 (every point), 46 861 and 6452 points, with
+     largest scaled differences 1.83, 1.83 and 0.075 (more than 1e11 times the tolerance; counts pinned, 2026-11-30).
    - Gate 1c on hardwall_small, cu111_dailight_small, cu111_persson_small, crp_cu111_srp48_small and
      scm_cu111_srp48_small, two cuts each (the Fortran defaults x = y = 0, θ = 90°, φ = 0; and
      x ≈ 0.3 alat, y ≈ 0.1 blat, θ = 37°, φ = 113°; the hard wall's V depends on neither, so its two cuts
@@ -201,6 +228,11 @@ derived from exactly the same parameters.
    5.1e-13 of the scale 0.075. Negative test (Long suite) `ScmGateFailsWithoutTheCorrectionLong`:
    with the CRP term alone (ΔV removed, the lattice kept) the C++ misses the Fortran by 7.8e9 half
    units and 1.4e10 BK tolerances (2026-11-15).
+   PES morphing: `cu111_dailight_morph_short` (default, CPU and GPU) is `cu111_dailight_short` on the morphed PES of
+   `cu111_dailight_morph_small` (1000 steps; the case is described with its gate 1 above;
+   `RegressionPropagation.Gate3DaiLightMorphShort`, `CudaRegressionPropagation.Gate3DaiLightMorphShort`; a missing
+   reference fails them). Margins (CPU / GPU, 2026-11-30): averages 0.990 / 0.990 of half a printed unit, BK
+   6.2e-12 / 2.6e-12 of the reference scale (max |c| 3.0e-3), fort.25 1.5e-13 / 7.8e-14 of max(|S|, 1e-3).
 4. **On-the-fly analysis** (same test as gate 3, same runs): every value printed in the
    Fortran per-energy blocks (`Analyzor.f90` smatrix_combine: total energy, trans energy, trans energy in z,
    total momentum, sum, reaction probability, the three average energies, P(v) with av edif and av erot,

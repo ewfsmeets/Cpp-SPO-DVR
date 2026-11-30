@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "core/constants.hpp"
 #include "core/unit_conversion.hpp"
 #include "potential/crp_potential.hpp"
 #include "potential/scm/scm_crp_potential.hpp"
@@ -161,6 +162,33 @@ void print_scm_potential(std::ostream& out, const Style& style, const ScmInput& 
   else
     out << "\n  Analysis-only run: no 6D potential, so only the gas-phase points are checked.\n";
   print_scm_warnings(out, style, diagnostics);
+}
+
+void print_pes_morphing(std::ostream& out, const Style& style, const PesMorphingInput& morphing,
+                        const SpatialGrids& grids, const MorphSummary& summary) {
+  print_section(out, style, "PES MORPHING (PESMorphing)");
+  KeyValueList list;
+  list.add("Mode", morphing.mode == PesMorphMode::fortran
+                       ? "Fortran (as MorphPotential: all of V is transformed there and back, physics Q3)"
+                       : "Corrected (only the change of the chosen coefficients is added, morph D3)");
+  list.add("Terms", std::to_string(morphing.terms.size()));
+  list.add("Largest change of V", scientific(units::legacy.hartree_to_ev(summary.max_change), 3) +
+                                      " eV at Z = " + fixed(grids.z_scattering[summary.iz], 4) +
+                                      ", r = " + fixed(grids.r[summary.ir], 4) + " bohr");
+  list.add("Largest imaginary part",
+           scientific(summary.max_imaginary, 3) + " (theta-weighted, hartree; the Fortran's limit 1e-12, morph D6)");
+  list.print(out, style);
+  out << "\n  Each term multiplies the coefficients (J, +-mJ; +-n, +-m) of V (hartree) by 1 + cons W and adds\n"
+      << "  eps W, W = W_Z W_r: two normalised Gaussians, peak 1 / (2 pi wdthZ wdthR) (docs/pes_morphing.md)\n\n";
+  Table table({"n", "m", "J", "mJ", "maxZ (bohr)", "wdthZ (bohr)", "maxR (bohr)", "wdthR (bohr)", "cons", "eps",
+               "peak W (bohr^-2)"});
+  for (const PesMorphTerm& t : morphing.terms) {
+    const double peak = 1.0 / (Constants::two_pi * t.z_width * t.r_width);
+    table.add_row({std::to_string(t.n), std::to_string(t.m), std::to_string(t.j), std::to_string(t.mj),
+                   fixed(t.z_centre, 4), fixed(t.z_width, 4), fixed(t.r_centre, 4), fixed(t.r_width, 4),
+                   scientific(t.cons, 4), scientific(t.eps, 4), scientific(peak, 4)});
+  }
+  table.print(out, style);
 }
 
 void report_potential(std::ostream& out, const Style& style, const Potential& potential, const Config& config,

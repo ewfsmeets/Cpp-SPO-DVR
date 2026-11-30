@@ -13,7 +13,7 @@ flowchart LR
         direction TB
         input["<b>input</b><br/>SystemID, data files"] --> pes["<b>a Potential</b><br/>V(x, y, Z, r, θ, φ) in eV"]
         pes --> check["<b>symmetry self-check</b><br/>only with UseSymmetry"]
-        check --> grid["<b>PotentialGrid</b><br/>Z below Z_asymptotic, unique (x, y)<br/>eV → hartree · switch · clip"]
+        check --> grid["<b>PotentialGrid</b><br/>Z below Z_asymptotic, unique (x, y)<br/>eV → hartree · morph · switch · clip"]
         pes --> asy["<b>V_asy(r)</b><br/>the PES at Z_asymptotic"]
         asy --> gas["<b>gas phase</b><br/>initial state, channels"]
     end
@@ -60,7 +60,7 @@ engine) · [docs/validation.md](../../docs/validation.md) (gate 1: the potential
 | Fourier star | the set of cosines that a point group maps into each other: a symmetric Fourier term |
 | `.SEQ.` | the Fortran's case-insensitive string comparison |
 | `nPhisOptimal` | an input key that picks nφ as a multiple the point group needs |
-| SCM Dn, CRP Dn, physics Qn | decisions and bugs, each an entry in [fortran_deviations.md](../../docs/fortran_deviations.md) or [fortran_bugs/](../../docs/fortran_bugs/README.md) |
+| SCM Dn, CRP Dn, morph Dn, physics Qn | decisions and bugs, each an entry in [fortran_deviations.md](../../docs/fortran_deviations.md) or [fortran_bugs/](../../docs/fortran_bugs/README.md) |
 
 </details>
 
@@ -260,10 +260,11 @@ In the Fortran's order:
 |---|---|---|
 | 1 | V at every (θ, φ) DVR point, every stored (x, y) point (§4) and every (Z, r) with Z \< Z_asymptotic | `computeThePES` |
 | 2 | eV → hartree: × 1/27.2114 | `computeThePES` |
-| 3 | with `UseSwitching`: blend into V_gas (§3.2) | `switchPotentialToGasPhase` |
-| 4 | with `ImposeVMin` / `ImposeVMax`: clip (§3.3) | `ImposeLimitOnPotential` |
-| 5 | V_asy(r) on the r grid (÷ 27.2114), then clipped | `setupTheAsymptoticPotential` |
-| 6 | then, in the backend: A = −V dt (`premultiply_with_time_step`) | `premultiplyWithTimestep` |
+| 3 | with `PESMorphing`: change chosen expansion coefficients of V at every (Z, r) (`potential_morphing.cpp`, [docs/pes_morphing.md](../../docs/pes_morphing.md)) | `MorphPotential` |
+| 4 | with `UseSwitching`: blend into V_gas (§3.2) | `switchPotentialToGasPhase` |
+| 5 | with `ImposeVMin` / `ImposeVMax`: clip (§3.3) | `ImposeLimitOnPotential` |
+| 6 | V_asy(r) on the r grid (÷ 27.2114), then clipped; never morphed | `setupTheAsymptoticPotential` |
+| 7 | then, in the backend: A = −V dt (`premultiply_with_time_step`) | `premultiplyWithTimestep` |
 
 The layout keeps the Fortran's memory order, first index fastest:
 
@@ -272,7 +273,7 @@ values[itp + n_tp · (irep + n_rep · izr)]     itp = iφ + nφ · iθ,  izr = i
 ```
 
 irep runs over the stored (x, y) points: all of them, or only the symmetry-unique ones (§4). The units of step 2 and
-5 are the program's legacy factor (27.2114 eV per hartree) and the Fortran's arithmetic: a multiplication by 1/27.2114
+6 are the program's legacy factor (27.2114 eV per hartree) and the Fortran's arithmetic: a multiplication by 1/27.2114
 for the 6D grid, a division for V_asy. The CRP library has its own factor (27.2113961) inside, so data in hartree come
 out scaled by 27.2113961/27.2114, as in the Fortran.
 
@@ -424,7 +425,8 @@ the hard wall (`SymmetricPotentialGrid.HardWallIsBitwiseTheFullGrid`), to the PE
 ## 6. Differences from the Fortran code, and why
 
 On every ported surface V is the Fortran's to rounding. Gate 1 compares V_asy to ≤ 1e-14 and the 6D potential to
-≤ 1e-13 of max(|V|, 1 eV); 3e-13 on the real SRP48 data set, and 1e-12 for the SCM, whose terms reach ±125 eV
+≤ 1e-13 of max(|V|, 1 eV); 3e-13 on the real SRP48 data set, 1e-12 for the SCM, whose terms reach ±125 eV, and with
+PES morphing also 64 ε times the largest |V| of each (Z, r) point, whose rounding the morph spreads over the point
 ([docs/validation.md](../../docs/validation.md)).
 
 <details>
@@ -447,10 +449,15 @@ On every ported surface V is the Fortran's to rounding. Gate 1 compares V_asy to
 - `CRPlibDataSet` is required with `CRPlibrary` and an error with any other SystemID (the Fortran reads and ignores
   it); data-set paths longer than 50 characters work.
 - The CRP range report and the SCM diagnostics (SCM D3, D9, D10, D15).
+- PES morphing from the input key `PESMorphing` instead of the file `pesmorphparameters.dat`, with an optional
+  `Corrected` mode that fixes physics Q3; the default mode keeps it (morph D1–D7,
+  [docs/pes_morphing.md](../../docs/pes_morphing.md)).
 
 **Fortran behaviour kept on purpose.**
 
 - The step at ZmaxSwitch (physics Q1, §3.2); the C++ differs only when `ZmaxSwitch` is absent.
+- PES morphing's projection of all of V and its repeated `cons` (physics Q3 (a), (b)), in the default mode
+  `PESMorphingMode: "Fortran"`.
 - The Dai–Zhang jump at Z = 15 bohr (§2.2); the Persson step at Z = 8 bohr and its period (§2.3).
 - The atoms at ±r/2 about (x, y, Z), also for HD (§1; SCM D13).
 - The CRP library's flat continuation below Zmin and its silent V = 0 outside the data (CRP D2, reported), and its unit
@@ -461,8 +468,6 @@ On every ported surface V is the Fortran's to rounding. Gate 1 compares V_asy to
 
 - The `.pes` cache (`ReadPesFromFile`, `WritePesToFile`): the potential is always computed
   ([fortran_deviations.md](../../docs/fortran_deviations.md#not-ported-pes-cache); for SCM runs, SCM D11).
-- PES morphing (`pesmorphparameters.dat`, physics Q3): the file is ignored
-  ([fortran_bugs/physics_q3_morphing.md](../../docs/fortran_bugs/physics_q3_morphing.md)).
 - `UseRCutOff` (the Fortran forces it off) and PES mixing (`SystemMix`, `PESMixingAlfa`): rejected when switched on
   ([fortran_deviations.md](../../docs/fortran_deviations.md#not-planned-pes-mixing-and-r-cut-off)).
 - 23 of the Fortran's 28 potentials (their data files are in `potentials/`); the `__EXP_HARD_WALL__` variant of the
@@ -485,6 +490,7 @@ On every ported surface V is the Fortran's to rounding. Gate 1 compares V_asy to
 | `scm/scm_files.{hpp,cpp}` | the parameter and slab files | `SCM_IO.f90` |
 | `scm/scm_diagnostics.{hpp,cpp}` | the SCM set-up checks (D3, D9, D10, D15) and the slab's statistics | — |
 | `potential_grid.{hpp,cpp}` | `PotentialGrid`: V on the grid, switching, clipping, V_asy, premultiplication, the gather | `Potential.f90` |
+| `potential_morphing.{hpp,cpp}` | `PotentialMorphing`: PES morphing, both modes | `Potential.f90 MorphPotential`, `setup_nm_table` |
 | `potential_symmetry.{hpp,cpp}` | the run's grid symmetry and the PES self-check | `CxvSurfaceSymmetry.f90` (set-up only) |
 | `pes_cut.{hpp,cpp}` | the write2DPES cut | `Write2DPESToFile`, `write2DPESH2SurfaceSystem` |
 

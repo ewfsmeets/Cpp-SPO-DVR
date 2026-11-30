@@ -9,6 +9,7 @@
 
 #include "core/constants.hpp"
 #include "core/unit_conversion.hpp"
+#include "input/morphing_input.hpp"
 #include "input/validate.hpp"
 #include "input/validate_outputs.hpp"
 #include "input/wave_packet_params.hpp"
@@ -162,6 +163,8 @@ Config build_config(const InputParameters& input, const Potential& potential) {
   d.z_asymptotic = input.use_switching ? input.z_max_switch : d.system.z_asymptotic;
 
   validate_input(config.input, d.system, d.z_asymptotic);
+  validate_morphing(config.input);
+  d.morphing_warnings = morphing_warnings(config.input);
   process_input(config.input, d);
   miscellaneous_setup(config.input, d);
   validate_output_keys(config);

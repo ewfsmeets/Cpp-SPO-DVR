@@ -92,6 +92,21 @@ must be a C3v or C6v data set (the slab is FCC111, SCM D14), `UseSymmetry` false
 | `EnableSurfExpan` | bool | true | EnabSCMExpan: rescale the slab to the CRP lattice. The lattice constants of the grid become the slab's a_T (line 3 of the position file; it must then be positive, SCM D6), the CRP is evaluated at (u/s, v/s) with s = a_T/a₀, and ΔV subtracts the ideal lattice in the CRP's frame. With false the grid has the CRP's lattice constant a₀ |
 | `SCMCutoff` | real | 16.0 bohr | SCMCutoff: version 3 uses the atoms of layers 1–2 whose distorted position lies closer than this to the origin; must be positive |
 
+## PES morphing keys
+
+The PES morphing of upstream 5.24 (Potential.f90 MorphPotential) scales and shifts chosen expansion coefficients
+of V (diffraction indices n, m along the two lattice vectors, spherical harmonic J, mJ) with Gaussian weights in Z
+and r; [pes_morphing.md](pes_morphing.md) describes the method and its two modes. The Fortran switches it on by a
+file `pesmorphparameters.dat` in the run directory; here the terms are input keys (morph D1), and that file is
+ignored with a warning when it lies in the working directory. With `PESMorphing`, `MJMax` must equal `JMax` as
+the Fortran checks it (an absent or negative `MJMax` is `JMax`; an explicit 0 is not) and `UseSymmetry` must be
+false (morph D2). An analysis-only run (`onlyAnalysis`) takes the keys as the identity of the BK file it reads.
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `PESMorphing` | list | none: no morphing | a non-empty list of terms, one line of the Fortran's file each: objects with exactly the fields `n`, `m`, `J`, `mJ` (integers) and `maxZ`, `wdthZ`, `maxR`, `wdthR` (bohr), `cons`, `eps` (numbers), e.g. `[{"n": 0, "m": 0, "J": 2, "mJ": 0, "maxZ": 3.0, "wdthZ": 0.5, "maxR": 1.4, "wdthR": 0.3, "cons": 0.1, "eps": 0.0}]`. Errors, as the Fortran's: J > JMax, J < 0, mJ > J, mJ < 0, n > nX/2 − 1, m > nY/2 − 1, n < 0, m < 0; C++ only: `wdthZ` or `wdthR` ≤ 0 (morph D4). Warnings, as the Fortran's: `cons` < −1, `eps` < −1, an odd J with `HomoNuc`. Messages name the term, counted from 1 |
+| `PESMorphingMode` | string | `"Fortran"` | `"Fortran"`: as the Fortran; `"Corrected"`: only the change of the chosen coefficients is added to V ([pes_morphing.md](pes_morphing.md)). An error without `PESMorphing` |
+
 ## Checkpoint / restart keys (C++ only)
 
 | Key | Type | Default | Meaning |
@@ -116,7 +131,10 @@ The checkpoint records the `SystemID` but not the CRP data set: a restart with S
 `CRPlibrary` must use the same `CRPlibDataSet` (not checked). With `CRPDistrtSurface` the native
 files also record `PosFileSlabNum`, `SCMCutoff`, `EnableSurfExpan`, the slab's a_T, atom count and
 position statistics (rms displacement, mean shift of layer 1, highest atom) and the 36 values of the
-parameter file, and a restart or analysis-only run with others is refused naming them. Positions are
+parameter file, and a restart or analysis-only run with others is refused naming them. With `PESMorphing` the
+native files record `PESMorphingMode` and every field of every term (compared exactly); a file written with
+morphing read by an input without it, or the other way round, is refused with a message that says so, and so is
+another number of terms or a changed field. Files written without morphing keep their list. Positions are
 compared through these statistics, not atom by atom; the data set is not checked. The Fortran-format files (fort.8/fort.9, fort.21/fort.22)
 hold no restart parameters except those of the BK file: its numbers of states, dtAna and basis labels are checked
 against the input, and tStart against the time of its last record ([physics Q2](fortran_bugs/physics_q2_restart.md));

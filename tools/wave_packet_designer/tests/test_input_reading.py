@@ -165,3 +165,31 @@ def test_plot_sites_are_read_like_the_program() -> None:
     }
     for message, value in wrong.items():
         check_has_error(read_with({"writePotential": True, "PlotSites": value}).findings, "PlotSites", message, message)
+
+
+def test_pes_morphing_is_read_like_the_program() -> None:
+    """PESMorphing: a non-empty list of objects with exactly the ten fields (json_input.cpp's term reader, the same
+    messages); PESMorphingMode "Fortran" (default) or "Corrected", only with PESMorphing."""
+    term = {"n": 1, "m": 0, "J": 2, "mJ": 1, "maxZ": 2.0, "wdthZ": 0.5, "maxR": 1.4, "wdthR": 0.25, "cons": 0.1}
+    term |= {"eps": 0}  # an integer is a number
+    read = read_with({"PESMorphing": [term], "PESMorphingMode": "Corrected"})
+    check(read.parameters is not None and read.findings == [], f"a valid term: {read.findings}")
+    morphed = read.parameters.morphing_terms[0]
+    check_equal((morphed.j, morphed.mj, morphed.r_width, morphed.eps), (2, 1, 0.25, 0.0), "the fields")
+    check_equal(read.parameters.morphing_mode, "Corrected", "the mode")
+    check_equal(read_with({"PESMorphing": [term]}).parameters.morphing_mode, "Fortran", "the default mode")
+    wrong = {
+        "expected a list of terms": 3,
+        "an empty list": [],
+        "term 2: each term must be an object": [term, [1]],
+        "term 1: unknown field 'wdthX'": [term | {"wdthX": 1.0}],
+        "term 1: the field 'eps' is missing": [{k: v for k, v in term.items() if k != "eps"}],
+        "term 1: 'mJ' must be an integer": [term | {"mJ": 1.0}],
+        "term 1: 'maxR' must be a number": [term | {"maxR": "1.4"}],
+    }
+    for message, value in wrong.items():
+        check_has_error(read_with({"PESMorphing": value}).findings, "PESMorphing", message, message)
+    check_has_error(
+        read_with({"PESMorphing": [term], "PESMorphingMode": "fortran"}).findings, "PESMorphingMode", "must be", "mode"
+    )
+    check_has_error(read_with({"PESMorphingMode": "Corrected"}).findings, "PESMorphingMode", "only used with", "alone")

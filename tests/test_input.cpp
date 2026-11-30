@@ -6,6 +6,7 @@
 #include <format>
 #include <fstream>
 #include <functional>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -17,6 +18,7 @@
 #include "core/unit_conversion.hpp"
 #include "grids/spatial_grids.hpp"
 #include "input/json_input.hpp"
+#include "input/morphing_input.hpp"
 #include "input/process.hpp"
 #include "input/validate_outputs.hpp"
 #include "input/wave_packet_params.hpp"
@@ -1463,3 +1465,161 @@ TEST(Input, AbsorberOutsideTheStrengthTableIsRecorded) {
     json.erase(key);
   EXPECT_TRUE(build(json).derived.absorber_table_warnings.empty());
 }
+
+// --- PES morphing (PESMorphing, PESMorphingMode; input/morphing_input.cpp) -------------------------------------
+
+namespace {
+
+// One PESMorphing term with the given indices, a valid Gaussian weight and small changes.
+Json morph_term(int n, int m, int j, int mj) {
+  return {{"n", n},       {"m", m},      {"J", j},        {"mJ", mj},    {"maxZ", 2.0},
+          {"wdthZ", 0.5}, {"maxR", 1.4}, {"wdthR", 0.25}, {"cons", 0.1}, {"eps", -0.002}};
+}
+
+// The hard wall reference input (nX = nY = 4, JMax = MJMax = 4, homonuclear) with two valid terms.
+Json morphing_json() {
+  Json json = reference_json();
+  json["PESMorphing"] = {morph_term(0, 0, 2, 0), morph_term(1, 1, 4, 4)};
+  return json;
+}
+
+}  // namespace
+
+// Two terms are read field by field; the mode defaults to Fortran; the extreme valid indices (n = nX/2 - 1,
+// J = mJ = JMax) pass; without the key the morphing is off.
+TEST(Input, PesMorphingIsRead) {
+  EXPECT_FALSE(build(reference_json()).input.morphing.enabled());
+  const Config config = build(morphing_json());
+  const PesMorphingInput& morphing = config.input.morphing;
+  ASSERT_EQ(morphing.terms.size(), 2u);
+  EXPECT_EQ(morphing.mode, PesMorphMode::fortran);
+  const PesMorphTerm& t = morphing.terms[1];
+  EXPECT_EQ(t.n, 1);
+  EXPECT_EQ(t.m, 1);
+  EXPECT_EQ(t.j, 4);
+  EXPECT_EQ(t.mj, 4);
+  EXPECT_EQ(t.z_centre, 2.0);
+  EXPECT_EQ(t.z_width, 0.5);
+  EXPECT_EQ(t.r_centre, 1.4);
+  EXPECT_EQ(t.r_width, 0.25);
+  EXPECT_EQ(t.cons, 0.1);
+  EXPECT_EQ(t.eps, -0.002);
+  EXPECT_EQ(morphing.terms[0].j, 2);
+
+  Json json = morphing_json();
+  json["PESMorphingMode"] = "Corrected";
+  EXPECT_EQ(build(json).input.morphing.mode, PesMorphMode::corrected);
+  json["PESMorphingMode"] = "Fortran";
+  EXPECT_EQ(build(json).input.morphing.mode, PesMorphMode::fortran);
+}
+
+// The Fortran compares the input MJMax with JMax after an absent or negative MJMax has been set to JMax
+// (InputNew.f90 ReadInput), so both pass; an explicit MJMax below JMax fails (MJMaxDiffers below).
+TEST(Input, PesMorphingWithMJMaxAbsentOrNegativeIsValid) {
+  Json json = morphing_json();
+  json.erase("MJMax");
+  EXPECT_EQ(build(json).input.morphing.terms.size(), 2u);
+  json["MJMax"] = -1;
+  EXPECT_EQ(build(json).input.morphing.terms.size(), 2u);
+}
+
+// An analysis-only run takes the keys (they identify the BK file it reads); nothing is computed from them.
+TEST(Input, PesMorphingIsAcceptedByAnAnalysisOnlyRun) {
+  Json json = morphing_json();
+  json["onlyAnalysis"] = true;
+  json["RestartDir"] = "earlier";
+  const Config config = build(json);
+  EXPECT_EQ(config.derived.run_mode, 2);
+  EXPECT_EQ(config.input.morphing.terms.size(), 2u);
+}
+
+// A field given twice in one term is refused under the key PESMorphing (DuplicateKeyCheck).
+TEST(Input, PesMorphingRepeatedFieldIsAnError) {
+  const std::string message = expect_repeated_key_error(
+      R"({"PESMorphing": [{"n": 0, "m": 0, "J": 0, "J": 2, "mJ": 0, "maxZ": 2.0, "wdthZ": 0.5, "maxR": 1.4,
+                            "wdthR": 0.25, "cons": 0.1, "eps": 0.0}]})",
+      "PESMorphing");
+  EXPECT_NE(message.find("key 'J' given twice in one entry"), std::string::npos) << message;
+}
+
+// The WARN calls of MorphPotential: cons < -1, eps < -1 and an odd J of a homonuclear molecule, each named with
+// its term; cons = eps = -1 (plain <, as the Fortran) and an even J give none. The input summary prints them.
+TEST(Input, PesMorphingWarnings) {
+  Json json = morphing_json();
+  json["PESMorphing"][0]["cons"] = -1.0;
+  json["PESMorphing"][0]["eps"] = -1.0;
+  EXPECT_TRUE(build(json).derived.morphing_warnings.empty());
+
+  json["PESMorphing"][0]["cons"] = -1.5;
+  json["PESMorphing"][1]["eps"] = -2.0;
+  json["PESMorphing"][1]["J"] = 3;
+  json["PESMorphing"][1]["mJ"] = 1;
+  const std::vector<std::string> warnings = build(json).derived.morphing_warnings;
+  ASSERT_EQ(warnings.size(), 3u);
+  EXPECT_NE(warnings[0].find("PESMorphing term 1: cons = -1.5 is less than -1"), std::string::npos) << warnings[0];
+  EXPECT_NE(warnings[1].find("PESMorphing term 2: eps = -2 hartree bohr² is less than -1"), std::string::npos)
+      << warnings[1];
+  EXPECT_NE(warnings[2].find("PESMorphing term 2: J = 3 is odd, but the molecule is homonuclear"), std::string::npos)
+      << warnings[2];
+
+  // A heteronuclear molecule has odd J terms: no warning for J = 3.
+  json["HomoNuc"] = false;
+  json["Mass2"] = 2.0141;
+  json["PESMorphing"][0]["cons"] = 0.1;
+  json["PESMorphing"][1]["eps"] = 0.0;
+  EXPECT_TRUE(build(json).derived.morphing_warnings.empty());
+}
+
+// The Fortran's file pesmorphparameters.dat in the working directory is ignored, with a warning.
+TEST(Input, PesMorphingFortranFileIsReportedAsIgnored) {
+  const test_support::TemporaryDirectory dir("morph_file");
+  EXPECT_FALSE(ignored_morph_file_warning(dir.path()).has_value());
+  std::ofstream(dir.path() / "pesmorphparameters.dat") << "1\n0 0 0 0 2.0 0.5 1.4 0.25 0.1 0.0\n";
+  const std::optional<std::string> warning = ignored_morph_file_warning(dir.path());
+  ASSERT_TRUE(warning.has_value());
+  EXPECT_NE(warning->find("pesmorphparameters.dat"), std::string::npos) << *warning;
+  EXPECT_NE(warning->find("PESMorphing replaces it"), std::string::npos) << *warning;
+}
+
+class MorphingViolation : public ::testing::TestWithParam<Violation> {};
+
+TEST_P(MorphingViolation, IsRejected) {
+  Json json = morphing_json();
+  GetParam().modify(json);
+  expect_input_error(json, GetParam().parameter, GetParam().message);
+}
+
+// clang-format off
+INSTANTIATE_TEST_SUITE_P(
+    Checks, MorphingViolation,
+    ::testing::Values(
+        // The reader (json_input.cpp): a non-empty list of objects with exactly the ten fields, each of its type.
+        Violation{"NotAList", [](Json& j) { j["PESMorphing"] = 3; }, "PESMorphing", "expected a list of terms"},
+        Violation{"EmptyList", [](Json& j) { j["PESMorphing"] = Json::array(); }, "PESMorphing", "an empty list: give at least one term"},
+        Violation{"TermNotAnObject", [](Json& j) { j["PESMorphing"][1] = Json::array({1, 2}); }, "PESMorphing", "term 2: each term must be an object"},
+        Violation{"UnknownField", [](Json& j) { j["PESMorphing"][0]["wdthX"] = 1.0; }, "PESMorphing", "term 1: unknown field 'wdthX'"},
+        Violation{"MissingField", [](Json& j) { j["PESMorphing"][1].erase("eps"); }, "PESMorphing", "term 2: the field 'eps' is missing"},
+        Violation{"IndexNotAnInteger", [](Json& j) { j["PESMorphing"][0]["mJ"] = 0.0; }, "PESMorphing", "term 1: 'mJ' must be an integer"},
+        Violation{"NumberNotANumber", [](Json& j) { j["PESMorphing"][0]["maxR"] = "1.4"; }, "PESMorphing", "term 1: 'maxR' must be a number"},
+        Violation{"ModeUnknown", [](Json& j) { j["PESMorphingMode"] = "fortran"; }, "PESMorphingMode", "PESMorphingMode must be \"Fortran\" or \"Corrected\""},
+        Violation{"ModeWithoutTerms", [](Json& j) { j.erase("PESMorphing"); j["PESMorphingMode"] = "Corrected"; }, "PESMorphingMode", "PESMorphingMode is only used with PESMorphing"},
+        // The ERROR calls of MorphPotential, in its order.
+        Violation{"MJMaxDiffers", [](Json& j) { j["MJMax"] = 2; }, "PESMorphing", "MJMax = 2 differs from JMax = 4"},
+        // Only a negative MJMax means JMax (InputNew.f90:244): an explicit 0 differs from JMax, in the Fortran too.
+        Violation{"MJMaxZero", [](Json& j) { j["MJMax"] = 0; }, "PESMorphing", "MJMax = 0 differs from JMax = 4"},
+        Violation{"JAboveJMax", [](Json& j) { j["PESMorphing"][1]["J"] = 5; }, "PESMorphing", "term 2: J = 5 > JMax = 4"},
+        Violation{"JNegative", [](Json& j) { j["PESMorphing"][0]["J"] = -2; }, "PESMorphing", "term 1: J = -2 < 0"},
+        Violation{"MJAboveJ", [](Json& j) { j["PESMorphing"][0]["mJ"] = 3; }, "PESMorphing", "term 1: mJ = 3 > J = 2"},
+        Violation{"MJNegative", [](Json& j) { j["PESMorphing"][0]["mJ"] = -1; }, "PESMorphing", "term 1: mJ = -1 < 0"},
+        Violation{"NAboveItsMaximum", [](Json& j) { j["PESMorphing"][1]["n"] = 2; }, "PESMorphing", "term 2: n = 2 > nX/2 - 1 = 1"},
+        Violation{"MAboveItsMaximum", [](Json& j) { j["PESMorphing"][1]["m"] = 2; }, "PESMorphing", "term 2: m = 2 > nY/2 - 1 = 1"},
+        Violation{"NNegative", [](Json& j) { j["PESMorphing"][0]["n"] = -1; }, "PESMorphing", "term 1: n = -1 < 0"},
+        Violation{"MNegative", [](Json& j) { j["PESMorphing"][0]["m"] = -1; }, "PESMorphing", "term 1: m = -1 < 0"},
+        // C++ only: the widths (morph D4) and UseSymmetry (morph D2).
+        Violation{"WidthZZero", [](Json& j) { j["PESMorphing"][1]["wdthZ"] = 0.0; }, "PESMorphing", "term 2: wdthZ = 0 must be > 0"},
+        Violation{"WidthZNegative", [](Json& j) { j["PESMorphing"][0]["wdthZ"] = -0.5; }, "PESMorphing", "term 1: wdthZ = -0.5 must be > 0"},
+        Violation{"WidthRZero", [](Json& j) { j["PESMorphing"][0]["wdthR"] = 0.0; }, "PESMorphing", "term 1: wdthR = 0 must be > 0"},
+        Violation{"WidthRNegative", [](Json& j) { j["PESMorphing"][1]["wdthR"] = -1.0; }, "PESMorphing", "term 2: wdthR = -1 must be > 0"},
+        Violation{"UseSymmetry", [](Json& j) { j["UseSymmetry"] = true; }, "UseSymmetry", "UseSymmetry = true is not supported with PESMorphing"}),
+    [](const ::testing::TestParamInfo<Violation>& param_info) { return std::string(param_info.param.name); });
+// clang-format on

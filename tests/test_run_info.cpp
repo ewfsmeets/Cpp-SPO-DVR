@@ -416,3 +416,35 @@ TEST(RunInfo, FieldCheckFindsUnitMistakes) {
   EXPECT_EQ(mismatches(wrong, expected),
             (std::vector<std::string>{"/potential/v_max", "/molecule/reduced_mass", "/initial_state/energy"}));
 }
+
+// The PES morphing (PESMorphing, PESMorphingMode) is recorded with its mode and every term in run_info.json
+// (potential.morphing), analysis.json (morphing) and the potential/ manifest (limits.morphing), each only
+// when it is on: a run without it has none of these entries.
+TEST(RunInfo, PesMorphingIsRecordedOnlyWhenOn) {
+  const TemporaryDirectory dir("spodvr_run_info_morphing");
+  nlohmann::json plain = reference_input("hardwall_short");
+  plain["tEnd"] = 60.0;
+  plain["nStep"] = 30;
+  plain["writePotential"] = true;
+  nlohmann::json morphed = plain;
+  const nlohmann::json term = {{"n", 1},       {"m", 0},      {"J", 2},        {"mJ", 1},     {"maxZ", 2.0},
+                               {"wdthZ", 0.5}, {"maxR", 1.4}, {"wdthR", 0.25}, {"cons", 0.1}, {"eps", -0.002}};
+  morphed["PESMorphing"] = nlohmann::json::array({term});
+  morphed["PESMorphingMode"] = "Corrected";
+
+  const auto read_json = [](const fs::path& path) { return nlohmann::json::parse(std::ifstream(path)); };
+  const ProgramRun with = run(morphed, dir.path() / "with");
+  ASSERT_EQ(with.code, 0) << with.err;
+  const nlohmann::json expected = {{"mode", "Corrected"}, {"terms", nlohmann::json::array({term})}};
+  EXPECT_EQ(with.info["potential"]["morphing"], expected);
+  EXPECT_EQ(read_json(dir.path() / "with" / "analysis.json")["morphing"], expected);
+  EXPECT_EQ(read_json(dir.path() / "with" / "potential" / "manifest.json")["limits"]["morphing"], expected);
+  EXPECT_NE(with.out.find("PES morphing"), std::string::npos);
+
+  const ProgramRun without = run(plain, dir.path() / "without");
+  ASSERT_EQ(without.code, 0) << without.err;
+  EXPECT_FALSE(without.info["potential"].contains("morphing"));
+  EXPECT_FALSE(read_json(dir.path() / "without" / "analysis.json").contains("morphing"));
+  EXPECT_FALSE(read_json(dir.path() / "without" / "potential" / "manifest.json")["limits"].contains("morphing"));
+  EXPECT_EQ(without.out.find("PES morphing"), std::string::npos);
+}

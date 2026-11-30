@@ -40,6 +40,7 @@ inline const std::map<std::string, Fort25Pins>& fort25_pins() {
       {"cu111_dailight_small", {36534, 50}},
       {"scm_cu111_srp48_small", {9486, 21}},
       {"cu111_dailight_oblique", {20353, 50}},
+      {"cu111_dailight_morph_short", {31637, 50}},
   };
   return pins;
 }

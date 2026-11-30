@@ -24,7 +24,7 @@ FRAME_CONTOUR_STEP_EV = 0.5  # the spacing of V_min's contour lines over the fra
 CONTOUR_LINE_EVERY = 5  # a contour line every this many filled steps
 MAX_ELBOW_SITES = 4  # the elbows of the first this many sites of PlotSites
 V_MAX_CLAMP_RTOL = 1e-12  # relative: a barrier this close to VMax is the clamp, not the surface
-# A write2DPES cut: the PES itself, no switching and no clamp.
+# A write2DPES cut: the PES itself, no switching, no clamp and no morphing.
 RAW_PES = PotentialLimits(
     use_switching=False,
     z_min_switch_bohr=0.0,
@@ -33,6 +33,8 @@ RAW_PES = PotentialLimits(
     v_min_clamp_hartree=0.0,
     impose_v_max=False,
     v_max_clamp_hartree=0.0,
+    morphing_mode=None,
+    morphing_terms=0,
 )
 
 

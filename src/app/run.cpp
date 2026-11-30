@@ -32,6 +32,7 @@
 #include "grids/rotational_basis.hpp"
 #include "grids/spatial_grids.hpp"
 #include "input/json_input.hpp"
+#include "input/morphing_input.hpp"
 #include "input/process.hpp"
 #include "io/checkpoint.hpp"
 #include "io/fortran_files.hpp"
@@ -491,6 +492,9 @@ int run_program(const CommandLine& command_line, std::ostream& out, std::ostream
       out << "  Note: --device cuda has no effect in this run mode (no propagation).\n";
     if (device == Device::Cuda && propagates) out << "  " << prepare_device(device) << '\n';
     print_input_summary(out, style, config);
+    // morph D1: the Fortran morphs V with pesmorphparameters.dat from its run directory; this program does not.
+    if (const auto warning = ignored_morph_file_warning(std::filesystem::current_path()))
+      out << "  " << style.warning("WARNING: " + *warning) << '\n';
 
     const AngularGrid angular = make_angular_grid(config);
     const SpatialGrids grids = make_spatial_grids(config);
@@ -544,6 +548,8 @@ int run_program(const CommandLine& command_line, std::ostream& out, std::ostream
           compute_potential_grid(*potential, config, grids, angular, std::move(symmetry), xy_group_points(shape));
       const std::chrono::duration<double> potential_time = std::chrono::steady_clock::now() - potential_start;
       out << "\n  6D potential computed in " << fixed(potential_time.count(), 2) << " s\n";
+      if (potential_grid->morphing)
+        print_pes_morphing(out, style, config.input.morphing, grids, *potential_grid->morphing);
       asymptotic = potential_grid->asymptotic;
     }
     print_asymptotic_potential(out, style, config, grids, asymptotic);

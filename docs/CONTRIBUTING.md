@@ -147,12 +147,12 @@ ctest --test-dir build -R Gate3                   # gates 3 and 4 (propagation, 
 
 - The last line runs one test program directly (GoogleTest's own filter).
 - The wave-packet designer's tests take about 47 s (`ctest -R WavePacketDesigner`, 2026-11-26).
-- **Suites run as one test:** ctest runs most GoogleTest cases as tests of their own, but five
+- **Suites run as one test:** ctest runs most GoogleTest cases as tests of their own, but six
   suites whose cases share an expensive set-up (a function-local static: program runs, potential
   grids) run as one test each, in one process, so the set-up is computed once:
   `Restart` and `FineAnalysisRuns` (`tests/test_restart.cpp`; its other suites stay one test per
-  case), `RegressionPes` (every case of `tests/test_regression_pes.cpp` but the negative tests) and
-  `RegressionPesScmNegative`, and `PlotRuns.Fixtures` (`tests/test_plot_fixtures.cpp`: the runs that
+  case), `RegressionPes` (every case of `tests/test_regression_pes.cpp` but the negative tests),
+  `RegressionPesScmNegative` and `RegressionPesMorphNegative`, and `PlotRuns.Fixtures` (`tests/test_plot_fixtures.cpp`: the runs that
   the plot tool's tests read). Such a test fails when one of its cases fails or skips, or when its
   filter selects no case. To run one case, run the program with GoogleTest's filter, e.g.
   `./build/tests/test_regression_pes --gtest_filter='Scm/*'`; `-R Gate1` selects only the hard

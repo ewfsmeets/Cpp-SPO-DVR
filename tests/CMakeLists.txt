@@ -47,8 +47,10 @@ add_one_process_test(FineAnalysisRuns test_restart "FineAnalysisRuns.*")
 gtest_discover_tests(test_restart DISCOVERY_TIMEOUT 60 TEST_FILTER "-Restart.*:FineAnalysisRuns.*")
 # The negative tests on their own: one of them is a known failure of the fast-math build
 # (docs/performance.md), which must not hide the gates of the other suites there.
-add_one_process_test(RegressionPes test_regression_pes "-RegressionPesScmNegative.*")
+add_one_process_test(RegressionPes test_regression_pes "-RegressionPesScmNegative.*:RegressionPesMorphNegative.*")
 add_one_process_test(RegressionPesScmNegative test_regression_pes "RegressionPesScmNegative.*")
+# The PES morphing's negative tests pin failure counts; a moved count must not hide the gates of the other cases.
+add_one_process_test(RegressionPesMorphNegative test_regression_pes "RegressionPesMorphNegative.*")
 # The runs that the plot tool's tests read (tests/test_plot_fixtures.cpp): one process, the fixture of
 # every PlotRuns.* pytest test, named PlotRuns so that the quick tier leaves it out (README "Testing").
 set(plot_fixtures_dir ${CMAKE_CURRENT_BINARY_DIR}/plot_fixtures)

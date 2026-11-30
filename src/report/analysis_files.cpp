@@ -8,6 +8,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "input/morphing_input.hpp"
 #include "report/format.hpp"
 
 namespace spodvr {
@@ -147,6 +148,7 @@ void write_metadata(const std::filesystem::path& path, const Config& config, con
   j["title"] = p.title;
   j["system_id"] = p.system_id;
   if (config.derived.scm) j["scm"] = scm_metadata(p, *config.derived.scm);
+  if (p.morphing.enabled()) j["morphing"] = pes_morphing_json(p.morphing);  // only when on, as scm
   j["units"] = {{"energy", "eV"}, {"length", "bohr"}, {"time", "atomic units"}, {"phase", "rad"}};
   j["initial_state"] = {{"v", p.v_in}, {"j", p.j_in}, {"mJ", p.mj_in}, {"n", 0}, {"m", 0}};
   j["analysis"] = {{"z_analysis", p.z_analysis},

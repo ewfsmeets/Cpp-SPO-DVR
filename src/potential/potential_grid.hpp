@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -13,6 +14,16 @@
 
 namespace spodvr {
 
+// What the PES morphing changed (docs/pes_morphing.md): the largest |V_morphed - V| over the grid
+// (hartree) and the grid indices of the (Z, r) point where it is reached (the first in izr order), and
+// the largest imaginary part the back transform left (theta-weighted, hartree; the Fortran's limit 1e-12).
+struct MorphSummary {
+  double max_change = 0.0;  // hartree
+  int iz = 0;
+  int ir = 0;
+  double max_imaginary = 0.0;
+};
+
 // The potential on the DVR grid of the interaction region (Z < zasymp) in hartree, layout
 // (itp, irep, izr) with itp = iphi + nphi*itheta, izr = ir + nr*iz (Fortran memory order, first
 // index fastest), plus the gas-phase potential V(r). irep runs over the (x, y) representatives of
@@ -23,6 +34,7 @@ struct PotentialGrid {
   AlignedVector<double> values;    // Fortran: vdvr (first touch in parallel, see AlignedAllocator)
   std::vector<double> asymptotic;  // V(r) at Z = zasymp, theta = pi/2 (hartree). Fortran: vasy
   GridSymmetry symmetry;           // the (x, y) representatives and maps (identity without symmetry)
+  std::optional<MorphSummary> morphing;  // set when PESMorphing changed V (potential_morphing.hpp)
 
   // V at the full-grid point (itp, ixy, izr), through the symmetry maps.
   // Fortran: vdvr(symmetryIndex(...)) in PerformEXPPotentialOp
@@ -37,13 +49,14 @@ struct PotentialGrid {
 };
 
 // Evaluates the PES on the grid (at the (x, y) representatives of the symmetry), applies the
-// optional switching to the gas phase and the optional minimum/maximum. Parallelised with OpenMP
+// optional PES morphing (PESMorphing, potential_morphing.hpp), the optional switching to the gas phase
+// and the optional minimum/maximum. Parallelised with OpenMP
 // over groups of `group_points` consecutive (Z, r) points, with the schedule of the propagation
 // loops over the same groups (first touch, core/loop_schedule.hpp; the propagator's groups:
 // xy_group_points). Every value is computed independently, so the result does not depend on the
 // number of threads.
 // Fortran: Potential.f90 setupThePES/computeThePES (up to, not including, the -dt
-// premultiplication), switchPotentialToGasPhase, ImposeLimitOnPotential(Asy),
+// premultiplication), MorphPotential, switchPotentialToGasPhase, ImposeLimitOnPotential(Asy),
 // setupTheAsymptoticPotential
 [[nodiscard]] PotentialGrid compute_potential_grid(const Potential& potential, const Config& config,
                                                    const SpatialGrids& grids, const AngularGrid& angular,

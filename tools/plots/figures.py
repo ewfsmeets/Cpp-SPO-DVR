@@ -172,7 +172,7 @@ from readers.fine_analysis import read_fine_grid
 from readers.frames import Frames
 from readers.pes_cut import read_pes_cut
 from readers.potential import DIRECTORY as POTENTIAL
-from readers.potential import PotentialData, read_potential
+from readers.potential import PotentialData, PotentialLimits, read_potential
 from readers.run_info import RunInfo, lattice_of
 from readers.segments import read_joined_averages
 from readers.tables import read_asymptotic_potential, read_gas_phase_states, read_s_matrix, read_scattering_summary
@@ -442,7 +442,11 @@ def figure_potential_maps(runs: list[Path], info: RunInfo, options: argparse.Nam
     images = other_images([(s.fraction_x, s.fraction_y) for s in potential.sites], info)  # the sites' only
     shown = (heights, v[iz, ir], v[iz, ir_bond])
     scale = potential_color_scale(ENERGY_CAP_EV, list(shown))
-    notes = (MIN_OVER_ORIENTATIONS, *not_finite_notes(potential.v_min_hartree, "V_min"))
+    notes = (
+        MIN_OVER_ORIENTATIONS,
+        *morphing_notes(potential.limits),
+        *not_finite_notes(potential.v_min_hartree, "V_min"),
+    )
     fig = new_figure(n_notes=len(notes), width_in=10.0)
     axes = fig.subplots(1, 3)
     z, r, r_bond = potential.z_bohr[iz], potential.r_bohr[ir], potential.r_bohr[ir_bond]
@@ -488,6 +492,15 @@ def not_finite_notes(values: np.ndarray, quantity: str) -> tuple[str, ...]:
     return (f"{n} values of {quantity} are NaN or inf: hatched like the walls",) if n else ()
 
 
+def morphing_notes(limits: PotentialLimits) -> tuple[str, ...]:
+    """A note when the run morphed the PES (PESMorphing): the potential drawn includes it."""
+    if limits.morphing_mode is None:
+        return ()
+    return (
+        f"V includes the PES morphing: {limits.morphing_terms} term(s) of PESMorphing, mode {limits.morphing_mode}",
+    )
+
+
 def figure_elbows(runs: list[Path], info: RunInfo, options: argparse.Namespace) -> Figures:
     """V_min(Z, r) at the sites (or the lowest barrier's point) with the minimax path, and V at the barrier's node."""
     potential = read_potential(runs[-1])
@@ -496,7 +509,12 @@ def figure_elbows(runs: list[Path], info: RunInfo, options: argparse.Namespace) 
     sites = site_points(potential, ir_c)
     points = sites[:MAX_ELBOW_SITES] if sites else [lowest_barrier(potential, barriers_on_grid(potential, ir_c))]
     more = (f"elbows of the first {len(points)} of {len(sites)} sites",) if len(sites) > len(points) else ()
-    notes = (MIN_OVER_ORIENTATIONS, *more, *not_finite_notes(potential.v_min_hartree, "V_min"))
+    notes = (
+        MIN_OVER_ORIENTATIONS,
+        *more,
+        *morphing_notes(potential.limits),
+        *not_finite_notes(potential.v_min_hartree, "V_min"),
+    )
     fig = new_figure(n_notes=len(notes), height_in=6.5 if sites else 4.0)
     axes = fig.subplots(2 if sites else 1, len(points), squeeze=False)
     shown = [potential.v_min_hartree[:, :, p.ix, p.iy] for p in points]  # the top row; the bottom row's nodes:
@@ -548,7 +566,8 @@ def figure_orientation(runs: list[Path], info: RunInfo, options: argparse.Namesp
     edges = node_edges_deg(potential.theta_rad, potential.phi_rad, potential.homonuclear)
     nodes = (np.degrees(potential.theta_rad), np.degrees(potential.phi_rad))
     scale = potential_color_scale(ENERGY_CAP_EV, [values])
-    fig = new_figure()
+    notes = morphing_notes(potential.limits)
+    fig = new_figure(n_notes=len(notes))
     ax = fig.add_subplot()
     z, r = potential.z_bohr[barrier.iz], potential.r_bohr[barrier.ir]
     draw_orientation(
@@ -560,7 +579,7 @@ def figure_orientation(runs: list[Path], info: RunInfo, options: argparse.Namesp
         f"{site.name} (the site with the lowest barrier), at Z = {z:.2f}, r = {r:.2f} bohr",
     )
     add_potential_colorbar(fig, [ax], scale)
-    add_info_box(fig, info, ["potential/", "asymptotic_potential.dat", "run_info.json"])
+    add_info_box(fig, info, ["potential/", "asymptotic_potential.dat", "run_info.json"], notes=notes)
     return [("orientation", fig)]
 
 

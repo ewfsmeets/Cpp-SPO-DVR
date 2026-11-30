@@ -207,6 +207,7 @@ flowchart TB
 | `program/config.py` | `InputParameters`, `DerivedParameters` | `src/input/config.hpp` |
 | `program/json_input.py` | key table, value types, checks while reading | `src/input/json_input.cpp` |
 | `program/validate.py` | the consistency checks | `src/input/validate.cpp` |
+| `program/morphing_input.py` | the checks and warnings of the PES morphing terms (`PESMorphing`) | `src/input/morphing_input.cpp` |
 | `program/process.py` | derived parameters: masses, absorber strengths, kz, α; the absorber-table warning | `src/input/process.cpp`, `src/report/sections.cpp` |
 | `program/wave_packet_params.py` | strength table, L/λ, α | `src/input/wave_packet_params.cpp` |
 | `program/spatial_grids.py` | grids, nzpot, absorber indices, the grid-point trap | `src/grids/spatial_grids.cpp`, `uniform_grid.hpp`, `momentum_grid.cpp` |

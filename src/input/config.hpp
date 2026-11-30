@@ -35,6 +35,39 @@ struct ScmInput {
   double cutoff = 16.0;         // SCMCutoff (bohr): slab atoms farther from the origin are left out
 };
 
+// One term of the PES morphing (PESMorphing, docs/pes_morphing.md): the expansion coefficient of V with
+// diffraction indices (n, m) and spherical harmonic (J, mJ), and the Gaussian weights in Z and r around it.
+// Fields and units are those of one line of the Fortran file pesmorphparameters.dat.
+// Fortran: Potential.f90 MorphPotential (n, m, J, mJ, maxZ, wdthZ, maxR, wdthR, cons, eps)
+struct PesMorphTerm {
+  int n = 0;               // n: diffraction index along the first lattice vector, 0 <= n <= nX/2 - 1
+  int m = 0;               // m: diffraction index along the second lattice vector, 0 <= m <= nY/2 - 1
+  int j = 0;               // J: degree of the spherical harmonic, 0 <= J <= JMax
+  int mj = 0;              // mJ: its order, 0 <= mJ <= J
+  double z_centre = 0.0;   // maxZ (bohr): centre of the Gaussian weight in Z
+  double z_width = 1.0;    // wdthZ (bohr): its width (standard deviation)
+  double r_centre = 0.0;   // maxR (bohr): centre of the Gaussian weight in r
+  double r_width = 1.0;    // wdthR (bohr): its width
+  double cons = 0.0;       // cons (bohr²): the coefficient is multiplied by 1 + cons·W
+  double eps = 0.0;        // eps (hartree·bohr²): eps·W is added to the coefficient
+
+  bool operator==(const PesMorphTerm&) const = default;
+};
+
+// How the morphing is applied (PESMorphingMode). fortran: as Potential.f90 MorphPotential, physics Q3
+// included (the round trip projects all of V; cons repeats for zero indices). corrected: only the change
+// of the chosen coefficients is added to V, cons once per coefficient (morph D3).
+enum class PesMorphMode { fortran, corrected };
+
+// PES morphing (C++ keys; the Fortran switches it on by the file pesmorphparameters.dat, morph D1).
+// Off when the list of terms is empty.
+struct PesMorphingInput {
+  std::vector<PesMorphTerm> terms;            // PESMorphing
+  PesMorphMode mode = PesMorphMode::fortran;  // PESMorphingMode: "Fortran" (default) | "Corrected"
+
+  [[nodiscard]] bool enabled() const { return !terms.empty(); }
+};
+
 // What identifies an SCM run beyond its keys, from its two files (restart parameters, analysis.json).
 // The atom positions enter through their statistics (scm_diagnostics.hpp slab_statistics).
 struct ScmIdentity {
@@ -153,6 +186,9 @@ struct InputParameters {
   // --- SCM correction (SystemID CRPDistrtSurface: CRPlibDataSet plus these) ---------------
   ScmInput scm;
 
+  // --- PES morphing (PESMorphing, PESMorphingMode; docs/pes_morphing.md) ------------------
+  PesMorphingInput morphing;
+
   // --- complex absorbing potentials (exactly one of energy / factor per CAP) --------------
   double z_opt_start = 7.0;             // ZOptStart / zsplmi
   double z_opt_end = 11.25;             // ZOptEnd / zsplma
@@ -237,6 +273,9 @@ struct DerivedParameters {
   // Absorbers given by an energy whose L/λ is not inside the strength table, in the Fortran's
   // order (ProcessInput: ZOpt, ZOptLow, ROpt, ZSpOpt, ZSpOptLow).
   std::vector<AbsorberTableWarning> absorber_table_warnings;
+  // The warnings of the PESMorphing terms (cons < -1, eps < -1, odd J of a homonuclear molecule), printed by
+  // the set-up report. Fortran: Potential.f90 MorphPotential (WARN)
+  std::vector<std::string> morphing_warnings;
 
   double dx;                        // Fortran: delx
   double dy;                        // Fortran: dely

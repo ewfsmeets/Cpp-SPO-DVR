@@ -1,0 +1,7 @@
+# Provenance of the Fortran reference files of this case, written by
+# tools/fortran_reference/refdata.py manifest. Columns: tools/fortran_reference/README.md.
+path	sha256	script	commit	fortran_ref	input_sha	runtime_drift	cpu	date
+fortran_averages.out	c331bf550441ac7bbad9ccf8d1edea713f4985e3a8d434906d8248e4c00d979f	run_propagation_reference.sh	62d6fa3	r1727-3d00331 spodvr.x:aec0865bd08f	DVR.inp:dc5c32855232,pesmorphparameters.dat:2a2f2ce575fe	-	AMD Ryzen 7 5800X 8-Core Processor flags:83eff264fe1e	2026-11-30
+fortran_fort21.bin	310009d1dc7c58dfff30ffb29b7e65a3c71eeaa837508961df021134b93245ea	run_propagation_reference.sh	62d6fa3	r1727-3d00331 spodvr.x:aec0865bd08f	DVR.inp:dc5c32855232,pesmorphparameters.dat:2a2f2ce575fe	-	AMD Ryzen 7 5800X 8-Core Processor flags:83eff264fe1e	2026-11-30
+fortran_fort25.txt	c169b06898636e7e74e735c305fde325aa7c653ce233ce4d5194bce0853e0af1	run_propagation_reference.sh	62d6fa3	r1727-3d00331 spodvr.x:aec0865bd08f	DVR.inp:dc5c32855232,pesmorphparameters.dat:2a2f2ce575fe	-	AMD Ryzen 7 5800X 8-Core Processor flags:83eff264fe1e	2026-11-30
+fortran_stdout.txt	bf4a8fd890d558847f31a32e02174056e6a6af09e2f61b76a59acd90a4e627cf	run_propagation_reference.sh	62d6fa3	r1727-3d00331 spodvr.x:aec0865bd08f	DVR.inp:dc5c32855232,pesmorphparameters.dat:2a2f2ce575fe	-	AMD Ryzen 7 5800X 8-Core Processor flags:83eff264fe1e	2026-11-30

@@ -1,6 +1,6 @@
 // Regression gates 3 and 4 (docs/validation.md) with the GPU backend: the same Fortran references and
 // tolerances as test_regression_propagation.cpp. Skipped without a GPU or without the references,
-// except the SCM case and cu111_dailight_oblique, which fail without their references.
+// except the SCM case, cu111_dailight_oblique and cu111_dailight_morph_short, which fail without their references.
 #include <cstdlib>
 
 #include "cuda/cuda_backend.hpp"
@@ -41,6 +41,12 @@ TEST(CudaRegressionPropagation, Gate3DaiLightOblique) {
 TEST(CudaRegressionPropagation, Gate3ScmShort) {
   SPODVR_REQUIRE_GPU();
   run_gate("scm_cu111_srp48_small", cuda::make_cuda_backend, References::required);
+}
+
+// PES morphing (test_regression_propagation.cpp Gate3DaiLightMorphShort); a missing reference file fails it.
+TEST(CudaRegressionPropagation, Gate3DaiLightMorphShort) {
+  SPODVR_REQUIRE_GPU();
+  run_gate("cu111_dailight_morph_short", cuda::make_cuda_backend, References::required);
 }
 
 TEST(CudaRegressionPropagation, Gate3FullRunLong) {

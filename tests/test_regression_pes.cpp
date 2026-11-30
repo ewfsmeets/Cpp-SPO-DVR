@@ -6,10 +6,9 @@
 //   fortran_setup_stdout.txt  the analysis limits nana, nstata, inchna (gate 2, with the gas phase)
 // Tests are skipped when a reference file is missing, except those of the SCM cases and cu111_dailight_oblique,
 // which fail.
-// ctest runs this program as two tests, RegressionPes and RegressionPesScmNegative, each in one
-// process so that a case's calculation is computed once (calculation()); a skipped case fails
-// them (tests/CMakeLists.txt). The SCM cases also have the tests behind their looser gate 1b (the
-// section at the end).
+// ctest runs this program as three tests, RegressionPes, RegressionPesScmNegative and RegressionPesMorphNegative, each
+// in one process so that a case's calculation is computed once (calculation()); a skipped case fails them
+// (tests/CMakeLists.txt). The SCM cases also have the tests behind their looser gate 1b (the section at the end).
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -90,14 +89,24 @@ bool with_symmetry(const std::string& name) { return name.ends_with("+UseSymmetr
 const std::set<std::string> scm_cases = {"scm_cu111_srp48_small", "scm_cu111_srp48_small_rescaling_off"};
 // The cases whose reference files must exist: a missing file fails their tests where the other cases'
 // tests skip. These cases were committed together with their reference files and tests.
-const std::set<std::string> required_reference_cases = {"scm_cu111_srp48_small", "scm_cu111_srp48_small_rescaling_off",
-                                                        "cu111_dailight_oblique"};
+const std::set<std::string> required_reference_cases = {
+    "scm_cu111_srp48_small",      "scm_cu111_srp48_small_rescaling_off", "cu111_dailight_oblique",
+    "cu111_dailight_morph_small", "cu111_dailight_morph_oblique",        "cu111_dailight_morph_hetero"};
 bool references_required(const std::string& name) { return required_reference_cases.contains(directory_of(name)); }
 
 // The 6D tolerance of a case. The real CRP data set (crp_cu111_srp48_small) holds total energies
 // up to 77 Hartree (CutsInterpolation = F): CRP D4 (scalar cos where gfortran uses libmvec in
 // the reduction of the cuts) gives up to 1.5e-13 there; with libmvec's cos it is 1.5e-14
 // (2026-11-11), the level of the other cases. docs/fortran_deviations.md "CRP library".
+// The PES morphing cases (PESMorphing): the morph re-expands all of V at a (Z, r) point, so the rounding of
+// the point's largest |V| (the repulsive wall, of order 1e4 hartree) reaches all its values. Gate 1b allows
+// morph_block_factor * eps * max|V| of the point on top of the per-point rule (block_scaled_floors,
+// pes_gate.hpp). Measured (2026-11-30, oneMKL and FFTW builds): at most 26.5 eps max|V| over the three
+// cases, median 0.07 to 0.56; the per-point rule alone fails at 19 to 29 of 47 000 points (docs/validation.md).
+const std::set<std::string> morph_cases = {"cu111_dailight_morph_small", "cu111_dailight_morph_oblique",
+                                           "cu111_dailight_morph_hetero"};
+constexpr double morph_block_factor = 64.0;
+
 double potential_tolerance_of(const std::string& name) {
   if (scm_cases.contains(directory_of(name))) return scm_potential_tolerance;
   return directory_of(name) == "crp_cu111_srp48_small" ? crp_tolerance : potential_tolerance;
@@ -195,8 +204,16 @@ TEST_P(RegressionPes, Gate1FullPotentialAndAngularGrid) {
     EXPECT_EQ(ref.n_xy_computed, ref.nx * ref.ny);
   }
   ASSERT_GT(ref.points.size(), 10000U);
-  expect_pes_gate(GetParam(), ref, potential_at_points(c.potential, ref), potential_limits(c.config),
-                  units::legacy.ev_to_hartree(1.0), potential_tolerance_of(GetParam()));
+  const double floor = units::legacy.ev_to_hartree(1.0);
+  const double tolerance = potential_tolerance_of(GetParam());
+  if (morph_cases.contains(directory_of(GetParam()))) {
+    ASSERT_TRUE(c.potential.morphing.has_value()) << "a PES morphing case without PESMorphing";
+    expect_pes_gate(GetParam(), ref, potential_at_points(c.potential, ref), potential_limits(c.config),
+                    block_scaled_floors(c.potential, ref, floor, tolerance, morph_block_factor), tolerance);
+  } else {
+    expect_pes_gate(GetParam(), ref, potential_at_points(c.potential, ref), potential_limits(c.config), floor,
+                    tolerance);
+  }
 }
 
 // Gate 2: rovibrational energies and eigenvectors vs debug_asyp.dat.
@@ -264,6 +281,13 @@ INSTANTIATE_TEST_SUITE_P(CrpSymmetric, RegressionPes,
 // and without; gate 1b at scm_potential_tolerance.
 INSTANTIATE_TEST_SUITE_P(Scm, RegressionPes,
                          ::testing::Values("scm_cu111_srp48_small", "scm_cu111_srp48_small_rescaling_off"));
+
+// PES morphing (PESMorphing, docs/pes_morphing.md) in the Fortran mode, the default: JMax 4 with five terms
+// (zero indices with cons, odd mJ, odd J), the odd-JMax homonuclear branch (JMax 3), and a heteronuclear
+// molecule (HD: the Fortran refuses equal masses with HomoNuc false). Gate 1b with the block-scaled tolerance.
+INSTANTIATE_TEST_SUITE_P(Morph, RegressionPes,
+                         ::testing::Values("cu111_dailight_morph_small", "cu111_dailight_morph_oblique",
+                                           "cu111_dailight_morph_hetero"));
 
 // --- Gate 1c: the write2DPES cut of the PES against the Fortran's 2dpes.dat ------------------------------
 // tools/fortran_reference/run_pes_cut_reference.sh writes pes_cut_<k>.dat for each cut k of the case's
@@ -781,4 +805,66 @@ TEST(RegressionPesScmNegative, Gate1PassesJustBelowTheToleranceAtTheWorstPoint) 
   EXPECT_TRUE(result.failing.empty());
   EXPECT_EQ(result.worst, worst);
   EXPECT_GT(result.max_difference, 0.98 * documented_scm_tolerance);
+}
+
+// --- Negative tests of gate 1b on the PES morphing ---------------------------------------------------------
+// Realistic porting mistakes must fail the block-scaled gate of cu111_dailight_morph_small at many points and far
+// above the tolerance: morphing off, the Corrected mode instead of the Fortran's (no projection, cons once), and
+// the diffraction indices n and m swapped (the x and y slots of setup_nm_table exchanged). The counts are pinned
+// (measured 2026-11-30); a change shows that the gate or the reference moved.
+
+namespace {
+
+const std::string morph_case = "cu111_dailight_morph_small";
+
+// The morph case's potential with its PESMorphing input changed.
+PotentialGrid morph_variant(const std::function<void(PesMorphingInput&)>& change) {
+  std::ifstream file(case_dir(morph_case) / "input.json");
+  InputParameters input = parse_input(nlohmann::json::parse(file));
+  change(input.morphing);
+  std::unique_ptr<Potential> pes = make_potential(input);
+  const Config config = build_config(input, *pes);
+  const SpatialGrids grids = make_spatial_grids(config);
+  const AngularGrid angular = make_angular_grid(config);
+  return compute_potential_grid(*pes, config, grids, angular);
+}
+
+// Gate 1b of the morph case on a potential, with its own block-scaled floors.
+PesGateResult morph_gate(const PotentialGrid& potential) {
+  const test::PesReference& ref = pes_reference(morph_case);
+  const Calculation& c = calculation(morph_case);
+  const double floor = units::legacy.ev_to_hartree(1.0);
+  return compare_pes_values(ref, potential_at_points(potential, ref), potential_limits(c.config),
+                            block_scaled_floors(potential, ref, floor, potential_tolerance, morph_block_factor),
+                            potential_tolerance);
+}
+
+void expect_morph_gate_fails(const std::string& mistake, const PotentialGrid& potential, std::size_t pinned_failures) {
+  const PesGateResult result = morph_gate(potential);
+  std::cout << "  " << mistake << ": " << result.failing.size() << " failing points, max scaled difference "
+            << result.max_difference << '\n';
+  EXPECT_EQ(result.failing.size(), pinned_failures) << mistake;
+  EXPECT_GT(result.max_difference, 100.0 * potential_tolerance) << mistake;
+}
+
+}  // namespace
+
+TEST(RegressionPesMorphNegative, Gate1FailsWithoutMorphing) {
+  REQUIRE_CASE_REFERENCE(morph_case, "pes_reference.txt");
+  // Every point: the Fortran mode changes V everywhere (the projection, physics Q3).
+  expect_morph_gate_fails("morphing off", morph_variant([](PesMorphingInput& m) { m.terms.clear(); }), 46861);
+}
+
+TEST(RegressionPesMorphNegative, Gate1FailsWithTheCorrectedMode) {
+  REQUIRE_CASE_REFERENCE(morph_case, "pes_reference.txt");
+  expect_morph_gate_fails("Corrected mode",
+                          morph_variant([](PesMorphingInput& m) { m.mode = PesMorphMode::corrected; }), 46861);
+}
+
+TEST(RegressionPesMorphNegative, Gate1FailsWithNAndMSwapped) {
+  REQUIRE_CASE_REFERENCE(morph_case, "pes_reference.txt");
+  expect_morph_gate_fails("n and m swapped", morph_variant([](PesMorphingInput& m) {
+                            for (PesMorphTerm& t : m.terms) std::swap(t.n, t.m);
+                          }),
+                          6452);
 }

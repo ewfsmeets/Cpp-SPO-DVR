@@ -73,7 +73,8 @@ line is fixed), during the run and as a fine analysis afterwards.
 
 **Also:** oblique incidence; surface symmetry (C2v, C3v, C4v, C6v) to compute and store the
 potential only at symmetry-unique points; absorbing potentials at both ends of the Z grids and at
-large r; restarts; analysis-only and potential-only runs; 2D cuts of the potential (`write2DPES`,
+large r; PES morphing (chosen expansion coefficients of V scaled or shifted, [docs/pes_morphing.md](docs/pes_morphing.md));
+restarts; analysis-only and potential-only runs; 2D cuts of the potential (`write2DPES`,
 written to `pes_cut_2d.dat`); results as TSV and JSON files; a
 [wave-packet designer](#designing-an-input-the-wave-packet-designer) for new inputs.
 
@@ -83,7 +84,6 @@ written to `pes_cut_2d.dat`); results as TSV and JSON files; a
   ([why](docs/flux_analysis_findings.md));
 - 23 of the Fortran code's 28 potentials (their data files are in `potentials/`): input errors;
 - the `.pes` potential cache (the potential is always computed);
-- PES morphing: a `pesmorphparameters.dat` file is ignored without a warning;
 - the single-grid options (`ProjOp` 0 and 1) and MPI.
 
 ## Quick start
@@ -576,6 +576,9 @@ The production-size calculation above (DZ PES, 7000 steps), as run on one deskto
   (the Fortran exits with 0).
 - **Restart:** the C++ reads and writes the Fortran's restart files
   ([restart](#continuing-a-run-restart)).
+- **PES morphing:** the terms of `pesmorphparameters.dat` go into the input key `PESMorphing` (the file is ignored);
+  the default mode reproduces the Fortran, including its projection bug, and a `Corrected` mode fixes it
+  ([docs/pes_morphing.md](docs/pes_morphing.md)).
 - **Output:** TSV and JSON files replace fort.25, fil10 and unit 3
   ([correspondence](docs/output_files.md#correspondence-with-the-fortran-output)).
 - **Results that differ on purpose:**
@@ -614,6 +617,7 @@ The production-size calculation above (DZ PES, 7000 steps), as run on one deskto
 | [docs/cuda.md](docs/cuda.md) | the GPU backend: design, numerics, memory, performance |
 | [docs/crp_library.md](docs/crp_library.md) | the port of the CRP library and its data sets |
 | [docs/scm.md](docs/scm.md), [docs/scm_open_questions.md](docs/scm_open_questions.md) | the SCM potential; its open physics questions |
+| [docs/pes_morphing.md](docs/pes_morphing.md) | PES morphing: changing chosen expansion coefficients of V, the two modes, input, validation |
 | [docs/flux_analysis_findings.md](docs/flux_analysis_findings.md) | why the flux analysis is not ported |
 | [tools/wave_packet_designer/README.md](tools/wave_packet_designer/README.md) | the wave-packet designer |
 | [tools/plots/README.md](tools/plots/README.md) | the plots and the report of a run |

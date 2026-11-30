@@ -79,6 +79,12 @@ TEST(RegressionPropagation, LowZGateFailsWithoutTheScatteringAbsorberLong) {
             << bk_in_tolerances << " x the gate-4 tolerance\n";
 }
 
+// PES morphing (PESMorphing, Fortran mode): cu111_dailight_short on the potential of cu111_dailight_morph_small's
+// five terms; the morphed V reaches the propagation unchanged (docs/pes_morphing.md). A missing reference fails it.
+TEST(RegressionPropagation, Gate3DaiLightMorphShort) {
+  run_gate("cu111_dailight_morph_short", make_cpu_backend, References::required);
+}
+
 // The SCM distorted-surface PES (SystemID CRPDistrtSurface, upstream 5.24): the SRP48 CRP data set
 // plus the correction of the example slab, rescaled to the CRP lattice (so the x, y grid, the
 // diffraction channels and the initial wave packet are those of the slab's lattice constant). The

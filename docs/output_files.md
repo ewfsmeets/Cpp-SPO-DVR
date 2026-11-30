@@ -51,6 +51,12 @@ analysis surface, the energy range and the list of result files. A `CRPDistrtSur
 | `rms_displacement`, `top_layer_shift`, `highest_atom` | of those atoms (bohr): the rms of distorted − ideal, its mean [x, y, z] over layer 1, the largest distorted z |
 | `parameters` | P1–P18 of layer 1, then of layer 2, as read from the parameter file |
 
+A run with `PESMorphing` adds `morphing`: `mode` (`"Fortran"` or `"Corrected"`, the key `PESMorphingMode`) and
+`terms`, the list of terms with the input's field names (`n`, `m`, `J`, `mJ`, `maxZ`, `wdthZ`, `maxR`, `wdthR`,
+`cons`, `eps`; [input_schema.md](input_schema.md#pes-morphing-keys)). The same block is in `run_info.json`
+(`potential.morphing`) and in the manifest of `potential/` (`limits.morphing`); runs without morphing have none of
+the three.
+
 The set-up output of a `CRPDistrtSurface` run has, after the CRP data set, the block "SCM DISTORTED
 SURFACE": the files, the snapshot and its atoms per layer, the lattice constants a_T and a0 and the
 rescaling s, the displacements (rms, largest, the mean shift of layer 1, the highest atom), and the
@@ -89,7 +95,7 @@ in a unit (`_ev`, `_amu`, `_deg`, `_rad`); `units` repeats this rule.
 | `z_asymptotic`, `z_asymptotic_unswitched` | where the gas phase begins (with switching: `ZmaxSwitch`), and the PES's own value |
 | `analysis` | `z_ana` (on the grid) and its 0-based index `iz_ana`, `z_ana_specular` (`ZAnaSp`, null if not given), `dynamic_specular_analysis`, `fixed_z_analysis_specular` |
 | `absorbers` | `power`, and `list`: per absorber its `name` (`ZOpt`, `ROpt`, `ZSpOpt`, and `ZOptLow`, `ZSpOptLow` when on), its `grid` (scattering, specular, both), `coordinate`, `start`, `end`, effective `strength` (hartree, after the energy table) and the grid `points` inside it (`first`, `last`, 0-based) |
-| `potential` | `use_switching`, `z_min_switch`, `z_max_switch`, `impose_v_min`, `v_min`, `v_min_ev`, `impose_v_max`, `v_max`, `v_max_ev`, `use_symmetry`, `symmetry_tolerance_ev` |
+| `potential` | `use_switching`, `z_min_switch`, `z_max_switch`, `impose_v_min`, `v_min`, `v_min_ev`, `impose_v_max`, `v_max`, `v_max_ev`, `use_symmetry`, `symmetry_tolerance_ev`; with `PESMorphing` also `morphing` (`mode`, `terms`, as in `analysis.json`) |
 | `unit_factors` | `hartree_to_ev`, `amu_to_me`, `bohr_to_angstrom`, `hartree_to_wavenumber`: the conversion factors the program uses |
 | `plot_data` | only when a plot-data key is set: `write_densities`, `write_potential`, `dt_frames` (null without frames), `sites` (per site of `PlotSites` its `name`, `x`, `y` and its grid point `ix`, `iy`), `norm_budget` (true; only with `NormBudget`), `frame_extras` (the names; only with `FrameExtras`), `energy_resolved_sites` and `energy_resolved_energies_ev` (only with `EnergyResolvedSites`) |
 | `pes_cut` | only in a `write2DPES` run: `file` (`pes_cut_2d.dat`), `x`, `y` (bohr), `theta_deg`, `phi_deg`. Such a run stops before the gas phase: `initial_state` `energy` and the `analysis_energies` are null; `run_mode` stays the input's (new, restart, …) although the run does none of it |
@@ -276,7 +282,7 @@ in host memory during the run (a memory-estimate item); the files hold two copie
 
 Written once at set-up (also by a potential-only run), not a time series: `manifest.json` has `time_dependent`
 false and no `times.bin`, and each dataset file holds one record. The potential is the one the propagation uses
-(switching to the gas phase and the VMin/VMax limits included), at the grid points of the interaction region
+(switching to the gas phase, the VMin/VMax limits and the PES morphing included), at the grid points of the interaction region
 Z < zasymp (`nz_potential` points), in hartree, read through the same surface-symmetry maps as the propagation.
 
 | File | Type and shape | Meaning |
@@ -288,7 +294,7 @@ Z < zasymp (`nz_potential` points), in hartree, read through the same surface-sy
 The manifest adds `grids` (`z_start`, `dz`, `nz_potential`, `r_start`, `dr`, `nr`, `nx`, `ny`),
 `theta_nodes_rad`, `theta_weights`, `phi_nodes_rad`, `homonuclear` (θ ≤ π/2 only), `sites` (per site `name`,
 `x`, `y`, `ix`, `iy` and `ixy` = iy + nY·ix), `limits` (switching and the VMin/VMax settings, the limits in
-hartree) and `hartree_to_ev`. The files are written one (Z, r) point at a time: no memory beyond one row (no
+hartree, and with `PESMorphing` the `morphing` block of `analysis.json`) and `hartree_to_ev`. The files are written one (Z, r) point at a time: no memory beyond one row (no
 memory-estimate item). With the full grid of a run, `v_min.bin` takes nZpot·nR·nX·nY·8 bytes.
 
 ## Correspondence with the Fortran output

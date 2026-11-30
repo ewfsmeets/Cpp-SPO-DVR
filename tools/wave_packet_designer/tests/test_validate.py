@@ -10,6 +10,8 @@ VIOLATIONS holds one input change per check, starting from the DZ input (valid);
 import ast
 import re
 
+from program.config import PesMorphTerm
+from program.morphing_input import morphing_warnings, validate_morphing
 from program.potential_systems import ANALYTIC_SYSTEMS, SystemParameters
 from program.unit_conversion import angstrom_to_bohr
 from program.validate import validate_input
@@ -328,3 +330,89 @@ def test_lattice_constants_match_the_cpp() -> None:
         check(text in (REPOSITORY / "src/potential" / file).read_text(), f"{text} not in {file}: update this test")
         system = ANALYTIC_SYSTEMS[name]
         check_equal((system.lattice_a, system.lattice_b), (a, b), f"lattice of {name}")
+
+
+# --- PES morphing (program/morphing_input.py, src/input/morphing_input.cpp) ----------------------------------------
+
+
+def morph_term(**changes: object) -> PesMorphTerm:
+    """A valid PESMorphing term of the DZ input (nX = nY = 12, JMax = MJMax = 28), with fields changed."""
+    fields = {"n": 1, "m": 0, "j": 2, "mj": 1, "z_centre": 2.0, "z_width": 0.5, "r_centre": 1.4, "r_width": 0.25}
+    return PesMorphTerm(**(fields | {"cons": 0.1, "eps": 0.0} | changes))
+
+
+def morph_findings(changes: dict, *terms: PesMorphTerm) -> list:
+    """validate_morphing of the DZ input without UseSymmetry, with `terms` (default: one valid term) and changes."""
+    p = load_parameters(DZ_INPUT, **({"use_symmetry": False, "morphing_terms": terms or (morph_term(),)} | changes))
+    return validate_morphing(p)
+
+
+# (InputParameters changes, the term, expected key, part of the expected message), in the order of morphing_input.py.
+MORPH_VIOLATIONS = [
+    ({"mj_max": 26}, morph_term(), "PESMorphing", "MJMax = 26 differs from JMax = 28"),
+    ({"mj_max": 0}, morph_term(), "PESMorphing", "MJMax = 0 differs from JMax = 28"),  # only negative means JMax
+    ({"use_symmetry": True}, morph_term(), "UseSymmetry", "not supported with PESMorphing"),
+    ({}, morph_term(j=30), "PESMorphing", "term 1: J = 30 > JMax = 28"),
+    ({}, morph_term(j=-2, mj=0), "PESMorphing", "term 1: J = -2 < 0"),
+    ({}, morph_term(mj=3), "PESMorphing", "term 1: mJ = 3 > J = 2"),
+    ({}, morph_term(mj=-1), "PESMorphing", "term 1: mJ = -1 < 0"),
+    ({}, morph_term(n=6), "PESMorphing", "term 1: n = 6 > nX/2 - 1 = 5"),
+    ({}, morph_term(m=6), "PESMorphing", "term 1: m = 6 > nY/2 - 1 = 5"),
+    ({}, morph_term(n=-1), "PESMorphing", "term 1: n = -1 < 0"),
+    ({}, morph_term(m=-1), "PESMorphing", "term 1: m = -1 < 0"),
+    ({}, morph_term(z_width=0.0), "PESMorphing", "term 1: wdthZ = 0 must be > 0"),
+    ({}, morph_term(r_width=-1.0), "PESMorphing", "term 1: wdthR = -1 must be > 0"),
+]
+
+
+def test_morphing_valid_terms_have_no_findings() -> None:
+    """Valid terms (the extremes n = nX/2 - 1, J = mJ = JMax among them) and no morphing at all pass; MJMax absent
+    or negative is JMax (json_input.py), so it passes too."""
+    check_equal(morph_findings({}), [], "one valid term")
+    check_equal(morph_findings({}, morph_term(), morph_term(n=5, m=5, j=28, mj=28)), [], "two terms, extremes")
+    check_equal(validate_morphing(load_parameters(DZ_INPUT)), [], "no morphing (UseSymmetry true)")
+
+
+def test_each_morphing_violation_is_found() -> None:
+    """Each row of MORPH_VIOLATIONS gives its error; a second term is named as term 2."""
+    for changes, term, key, message in MORPH_VIOLATIONS:
+        check_has_error(morph_findings(changes, term), key, message, f"{changes} {term}")
+    check_has_error(morph_findings({}, morph_term(), morph_term(m=7)), "PESMorphing", "term 2: m = 7", "term 2")
+
+
+def test_every_morphing_check_has_a_violating_case() -> None:
+    """Every check of morphing_input.py is triggered by some row of MORPH_VIOLATIONS, except mJ > MJMax, which
+    cannot fire after J <= JMax and mJ <= J (kept as in the Fortran and the C++)."""
+    found = [f.message for changes, term, _, _ in MORPH_VIOLATIONS for f in morph_findings(changes, term)]
+    tree = ast.parse((TOOL_DIR / "program/morphing_input.py").read_text())
+    calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "error_if"]
+    check_equal(len(calls), 13, "checks in morphing_input.py")
+    texts = {"MJMax = ", "UseSymmetry = true", "J = ", "mJ = ", "n = ", "m = ", "wdthZ = ", "wdthR = "}
+    for text in texts:
+        check(any(text in message for message in found), f"no row triggers a check with '{text}'")
+
+
+def test_morphing_messages_match_the_cpp() -> None:
+    """The fixed texts of the messages of morphing_input.py occur in src/input/morphing_input.cpp too."""
+    cpp = (REPOSITORY / "src/input/morphing_input.cpp").read_text()
+    python = (TOOL_DIR / "program/morphing_input.py").read_text()
+    for part in (
+        "the morphing needs MJMax = JMax",
+        "UseSymmetry = true is not supported with PESMorphing",
+        "(the largest diffraction index along x)",
+        "(the largest diffraction index along y)",
+        "must be > 0 (the width of the weight in Z)",
+        "must be > 0 (the width of the weight in r)",
+        "is less than -1: are you sure?",
+    ):
+        check(part in cpp and part in python, f"'{part}' is not in both morphing_input.cpp and morphing_input.py")
+
+
+def test_morphing_warnings() -> None:
+    """cons < -1, eps < -1 and an odd J of a homonuclear molecule warn (plain <: -1 itself does not)."""
+    p = load_parameters(DZ_INPUT, use_symmetry=False, morphing_terms=(morph_term(cons=-1.0, eps=-1.0),))
+    check_equal(morphing_warnings(p), [], "cons = eps = -1")
+    p = load_parameters(DZ_INPUT, use_symmetry=False, morphing_terms=(morph_term(cons=-1.5, eps=-2.0, j=3),))
+    messages = [f.message for f in morphing_warnings(p)]
+    check_equal(len(messages), 3, f"warnings: {messages}")
+    check("cons = -1.5" in messages[0] and "eps = -2" in messages[1] and "J = 3 is odd" in messages[2], str(messages))

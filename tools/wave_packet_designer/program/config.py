@@ -1,6 +1,6 @@
 """The input parameters and the derived parameters, as far as the designer uses them.
 
-Shadows: src/input/config.hpp (InputParameters, DerivedParameters)
+Shadows: src/input/config.hpp (InputParameters, DerivedParameters, PesMorphTerm)
 
 InputParameters is flat like the C++ struct: one field per input key, the JSON key and unit in the
 comment, the C++ default as the default. Keys the designer only type-checks (Title, the output switches
@@ -11,6 +11,23 @@ Lengths are in bohr, energies in eV, masses in amu, times in atomic units.
 """
 
 from dataclasses import dataclass
+
+
+@dataclass(frozen=True, kw_only=True)
+class PesMorphTerm:
+    """One term of PESMorphing (config.hpp PesMorphTerm): the coefficient (n, m, J, mJ) of V and its Gaussian
+    weights in Z and r. The input's field names are in the comments."""
+
+    n: int  # n: diffraction index along the first lattice vector
+    m: int  # m: along the second
+    j: int  # J
+    mj: int  # mJ
+    z_centre: float  # maxZ (bohr)
+    z_width: float  # wdthZ (bohr)
+    r_centre: float  # maxR (bohr)
+    r_width: float  # wdthR (bohr)
+    cons: float  # cons
+    eps: float  # eps (hartree bohr²)
 
 
 @dataclass(frozen=True)
@@ -99,6 +116,8 @@ class InputParameters:
     phis_optimal: bool = False  # nPhisOptimal
     symmetry_tolerance: float = 1e-5  # SymmetryTolerance (eV)
     crp_dataset: str = ""  # CRPlibDataSet
+    morphing_terms: tuple[PesMorphTerm, ...] = ()  # PESMorphing (empty: no morphing)
+    morphing_mode: str = "Fortran"  # PESMorphingMode: "Fortran" or "Corrected"
 
     z_opt_energy: float | None = None  # ZOptEnergy (eV)
     z_opt_factor: float | None = None  # ZOptFactor (hartree)

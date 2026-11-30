@@ -6,7 +6,8 @@ by an independent reviewer who saw the code but not the auditor's conclusion, an
 `sources.dir/SOURCES.dir/` at `3d00331`. The short entry is in [fortran_deviations.md](../fortran_deviations.md) under
 the same ID; the other bugs of the audit are listed in [README.md](README.md).
 
-**Status:** open in the Fortran (5.20 to r1727); not yet reported upstream (2026-11-25). Not ported to the C++.
+**Status:** open in the Fortran (5.21 to r1727); not yet reported upstream (2026-11-25). The C++ reproduces (a) and (b)
+in its default mode and fixes them in an optional one; it refuses (c) ([The C++ behaviour](#the-c-behaviour)).
 
 ## The demonstration runs
 
@@ -69,8 +70,22 @@ Each run prints `* Morphing the potential...` and exits with status 0. The store
 
 ## The C++ behaviour
 
-Not ported: the C++ never opens `pesmorphparameters.dat` and uses the unmorphed potential
-([upstream_sync.md](../upstream_sync.md)).
+The C++ ports the morph ([pes_morphing.md](../pes_morphing.md)); the terms are the input key `PESMorphing`, one object
+per line of the file (morph D1), and `PESMorphingMode` chooses how they are applied:
+
+- **`"Fortran"`, the default:** (a) and (b) as in the Fortran. All of V goes through the expansion and back, and the
+  eight updates are applied one after the other (`PotentialMorphing::morph_block`,
+  `src/potential/potential_morphing.cpp`). Gates 1–4 compare this mode with the r1727 reference in the cases
+  `cu111_dailight_morph_small`, `_oblique`, `_hetero` and `_short` ([validation.md](../validation.md)). Tests:
+  `PotentialMorphing.FortranZeroTermProjectsThePotential` (a term that changes nothing moves V by more than 1 hartree
+  at the wall) and `PotentialMorphing.IsotropicConsOnceCorrectedEightTimesFortran` ((1 + cons·W)^8 on the hard wall).
+  Like physics Q1, the behaviour stays reproduced until upstream fixes it.
+- **`"Corrected"`:** the proposed fixes of (a) and (b) (morph D3). Only the change of the chosen coefficients is
+  transformed back and added, so V where no term acts is bitwise unchanged
+  (`PotentialMorphing.CorrectedZeroTermLeavesThePotentialBitwise`), and `cons` is applied once per distinct
+  coefficient. The k-fold `eps` is kept, as in the authors' model; the change of an `eps` term equals its closed form
+  (`PotentialMorphing.CorrectedEpsTermsMatchTheClosedForm`).
+- **(c):** `UseSymmetry` with `PESMorphing` is an input error (morph D2).
 
 ## Proposed fix
 

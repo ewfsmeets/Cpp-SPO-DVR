@@ -3,20 +3,35 @@
 Shadows: src/input/json_input.cpp (parse_input, read_required_keys, read_optional_keys, reject_unsupported_keys,
 check_while_reading, require_energy_or_factor, require_low_z_absorber, JsonReader)
 Shadows: src/input/validate_outputs.cpp (plot_site_fields)
+Shadows: src/input/morphing_input.cpp (pes_morph_term_fields, parse_pes_morph_mode)
 
 Not copied: check_scm_keys (the SCM keys are type-checked only) and the CRP data set itself.
 """
 
 from dataclasses import dataclass, replace
 
-from program.config import InputParameters, low_z_absorber_enabled
+from program.config import InputParameters, PesMorphTerm, low_z_absorber_enabled
 from program.findings import Finding, FindingList, has_errors
 from program.real_compare import rlt, seq
 
 # Value types (JsonReader::as_real, as_integer, as_logical, as_string, and the lists of the plot-data keys).
 REAL, INTEGER, LOGICAL, STRING = "real", "integer", "logical", "string"
-SITE_LIST, NAME_LIST, REAL_LIST = "site list", "name list", "real list"
+SITE_LIST, NAME_LIST, REAL_LIST, MORPH_LIST = "site list", "name list", "real list", "morph list"
 SITE_FIELDS = ("name", "x", "y")  # the fields of a PlotSites entry (validate_outputs.cpp plot_site_fields)
+# The fields of a PESMorphing term (morphing_input.hpp pes_morph_term_fields): JSON name, type, PesMorphTerm field.
+MORPH_FIELDS = (
+    ("n", INTEGER, "n"),
+    ("m", INTEGER, "m"),
+    ("J", INTEGER, "j"),
+    ("mJ", INTEGER, "mj"),
+    ("maxZ", REAL, "z_centre"),
+    ("wdthZ", REAL, "z_width"),
+    ("maxR", REAL, "r_centre"),
+    ("wdthR", REAL, "r_width"),
+    ("cons", REAL, "cons"),
+    ("eps", REAL, "eps"),
+)
+MORPH_MODES = ("Fortran", "Corrected")  # PESMorphingMode (parse_pes_morph_mode, compared exactly)
 PLOT_DATA_KEYS = (  # not modelled by the designer
     "writeDensities",
     "writePotential",
@@ -36,7 +51,7 @@ class InputKey:
     """One input key: its JSON name, its value type, and the InputParameters field that holds it."""
 
     name: str
-    kind: str  # REAL, INTEGER, LOGICAL, STRING, SITE_LIST, NAME_LIST or REAL_LIST
+    kind: str  # REAL, INTEGER, LOGICAL, STRING, SITE_LIST, NAME_LIST, REAL_LIST or MORPH_LIST
     field: str | None  # None: the designer only checks the type
 
 
@@ -157,6 +172,8 @@ OPTIONAL_KEYS = (
     InputKey("NormBudget", LOGICAL, None),
     InputKey("EnergyResolvedSites", NAME_LIST, None),
     InputKey("EnergyResolvedEnergies", REAL_LIST, None),
+    InputKey("PESMorphing", MORPH_LIST, "morphing_terms"),
+    InputKey("PESMorphingMode", STRING, "morphing_mode"),
     InputKey("DoDump", LOGICAL, None),
     InputKey("FullSMatrix", LOGICAL, None),
 )
@@ -247,6 +264,8 @@ def typed_value(kind: str, value: object) -> tuple[object, str | None]:
         return (value, None) if is_bool else (None, "expected true or false")
     if kind == SITE_LIST:
         return value, site_list_problem(value)
+    if kind == MORPH_LIST:
+        return morph_terms(value)
     if kind == NAME_LIST:
         if not isinstance(value, list):
             return None, "expected a list of names"
@@ -277,6 +296,34 @@ def site_list_problem(value: object) -> str | None:
         if any(isinstance(site[c], bool) or not isinstance(site[c], (int, float)) for c in ("x", "y")):
             return "expected a real number"
     return None
+
+
+def morph_terms(value: object) -> tuple[tuple[PesMorphTerm, ...] | None, str | None]:
+    """The PESMorphing terms, or what is wrong with them as JsonReader::read for terms says it (terms count from 1)."""
+    if not isinstance(value, list):
+        return None, "expected a list of terms"
+    if not value:
+        return None, "an empty list: give at least one term, or leave the key out"
+    terms = []
+    names = [name for name, _, _ in MORPH_FIELDS]
+    for k, term in enumerate(value, start=1):
+        if not isinstance(term, dict):
+            return None, f"term {k}: each term must be an object with the fields {', '.join(names)}"
+        unknown = [field for field in term if field not in names]
+        if unknown:
+            return None, f"term {k}: unknown field '{unknown[0]}'"
+        missing = [field for field in names if field not in term]
+        if missing:
+            return None, f"term {k}: the field '{missing[0]}' is missing"
+        fields = {}
+        for name, kind, field in MORPH_FIELDS:
+            number, problem = typed_value(kind, term[name])
+            if problem:
+                expected = "an integer" if kind == INTEGER else "a number"
+                return None, problem if problem == "integer out of range" else f"term {k}: '{name}' must be {expected}"
+            fields[field] = number
+        terms.append(PesMorphTerm(**fields))
+    return tuple(terms), None
 
 
 def warn_about_plot_data(values: dict, reading: FindingList) -> None:
@@ -310,6 +357,15 @@ def check_while_reading(values: dict, p: InputParameters, reading: FindingList) 
         not crp and "CRPlibDataSet" in values,
         "CRPlibDataSet",
         "CRPlibDataSet is only used with SystemID CRPlibrary or CRPDistrtSurface",
+    )
+
+    reading.error_if(
+        p.morphing_mode not in MORPH_MODES, "PESMorphingMode", 'PESMorphingMode must be "Fortran" or "Corrected"'
+    )
+    reading.error_if(
+        "PESMorphingMode" in values and not p.morphing_terms,
+        "PESMorphingMode",
+        "PESMorphingMode is only used with PESMorphing (the terms of the morphing)",
     )
 
     if p.do_flux_analysis:

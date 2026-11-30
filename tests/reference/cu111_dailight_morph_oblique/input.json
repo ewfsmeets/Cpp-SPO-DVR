@@ -1,0 +1,40 @@
+{
+  "Title": "Dai-Light H2/Cu(111) oblique test with PES morphing (five terms, JMax 3)",
+  "SystemID": "H2Cu111DaiLight",
+  "NewCalc": true,
+
+  "ZDoF": true, "RDoF": true, "XDoF": true, "YDoF": true, "ThetaDoF": true, "PhiDoF": true,
+
+  "Mass1": 1.0078, "Mass2": 1.0078, "HomoNuc": true,
+
+  "ZStart": -2.0, "dZ": 0.08, "nZ": 176, "nZSpecular": 280,
+  "RStart": 0.8, "dR": 0.15, "nR": 56,
+  "nX": 8, "nY": 8,
+  "JMax": 3, "MJMax": 3,
+  "ProjOp": 2,
+
+  "tStart": 0.0, "tEnd": 2100.0, "dtStep": 2.0, "nStep": 1050,
+
+  "dtAna": 10.0, "dtAve": 100.0, "DynamZSpAna": true, "Zana": 8.0, "NrOfEs": 41,
+
+  "EMinWP": 0.2, "EMaxWP": 0.6, "Z0": 11.44,
+  "VIn": 0, "JIn": 1, "MJIn": -1,
+  "EParallel": 0.1, "PhiParallel": 17.0,
+
+  "ZOptStart": 8.88, "ZOptEnd": 12.0, "ZOptEnergy": 0.3,
+  "ZSpOptStart": 16.8, "ZSpOptEnd": 20.32, "ZSpOptEnergy": 0.3,
+  "ROptStart": 4.55, "ROptEnd": 9.05, "ROptEnergy": 0.3,
+
+  "TolSp": 1.0e-7,
+
+  "writeSMatrix": false, "writeProbs": true, "writeRDProbs": true,
+  "UseSwitching": true, "ZminSwitch": 6.0, "ZmaxSwitch": 8.0,
+
+  "PESMorphing": [
+    {"n": 0, "m": 0, "J": 0, "mJ": 0, "maxZ": 3.5, "wdthZ": 0.6, "maxR": 1.4, "wdthR": 0.25, "cons": 0.05, "eps": 0.0},
+    {"n": 1, "m": 0, "J": 2, "mJ": 0, "maxZ": 3.0, "wdthZ": 0.5, "maxR": 1.5, "wdthR": 0.3, "cons": 0.0, "eps": 0.002},
+    {"n": 1, "m": 1, "J": 1, "mJ": 1, "maxZ": 4.0, "wdthZ": 0.7, "maxR": 1.3, "wdthR": 0.2, "cons": -0.02, "eps": 0.001},
+    {"n": 2, "m": 1, "J": 3, "mJ": 2, "maxZ": 2.5, "wdthZ": 0.4, "maxR": 1.6, "wdthR": 0.3, "cons": 0.1, "eps": -0.0005},
+    {"n": 0, "m": 2, "J": 3, "mJ": 3, "maxZ": 3.2, "wdthZ": 0.5, "maxR": 1.4, "wdthR": 0.25, "cons": 0.0, "eps": 0.0015}
+  ]
+}

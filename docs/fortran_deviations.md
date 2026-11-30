@@ -260,8 +260,10 @@ differences are in [validation.md](validation.md).
 - physics Q3<a id="physics-q3"></a>: PES morphing (`Potential.f90 MorphPotential`, run when `pesmorphparameters.dat`
   exists) projects V onto the basis J ≤ JMax at every (Z, r) even for terms that change nothing (up to 0.29 eV in the
   barrier region of `cu111_dailight_small`), applies `cons` k = 2, 4 or 8 times for zero indices, and runs out of
-  bounds with `UseSymmetry`. Not ported (the C++ ignores the file; [upstream_sync.md](upstream_sync.md)). Details:
-  [fortran_bugs/physics_q3_morphing.md](fortran_bugs/physics_q3_morphing.md).
+  bounds with `UseSymmetry`. The C++ reproduces (a) and (b) in its default mode, `PESMorphingMode: "Fortran"`, which
+  gates 1–4 compare with the reference; the `"Corrected"` mode fixes both (morph D3); (c) is refused (morph D2).
+  Details: [fortran_bugs/physics_q3_morphing.md](fortran_bugs/physics_q3_morphing.md); the feature:
+  [pes_morphing.md](pes_morphing.md).
 - input Q1<a id="input-q1"></a>: ROptStart ≤ RStart passes the Fortran's checks, leaves `nrchsp`/`nrchmi` unset (0)
   and makes the specular r absorber write outside `SpecWave`; the r1727 run stops with SIGABRT. The C++ starts the
   absorber at the first r point and runs. Details: [fortran_bugs/input_checks.md](fortran_bugs/input_checks.md#input-q1-an-r-absorber-from-the-first-r-point).
@@ -541,6 +543,59 @@ Open physics questions: [scm_open_questions.md](scm_open_questions.md).
     characters nor `SlabFileTag` and `SlabSurfStruct` at 80 (`CHARACTER(80)`), and compares the
     structure without blank padding: a quoted `'FCC111 '` passes the Fortran's check
     (`GetSurfaceParameters`) but not the C++ one.
+
+## PES morphing (`src/potential/potential_morphing.*`, key `PESMorphing`)
+
+The port of `Potential.f90 MorphPotential` (upstream since 5.21): at every (Z, r) of the interaction region V is
+expanded in spherical harmonics times plane waves of the (x, y) grid, chosen coefficients are scaled and shifted with
+Gaussian weights in Z and r, and V is transformed back, after the PES and before the switching and the limits, as in
+the Fortran. The default mode reproduces the Fortran, physics Q3 (a) and (b) included; gates 1 and 2 compare it with
+the reference in `cu111_dailight_morph_small`, `_oblique` and `_hetero`, gates 3 and 4 in `cu111_dailight_morph_short`
+([validation.md](validation.md)). How to use it: [pes_morphing.md](pes_morphing.md).
+
+- Kept (Fortran semantics): the checks of the terms are those of `MorphPotential`, in its order: MJMax = JMax, then
+  J ≤ JMax, J ≥ 0, mJ ≤ J, mJ ≥ 0, mJ ≤ MJMax (cannot fail after the others; kept), n ≤ nX/2 − 1, m ≤ nY/2 − 1,
+  n ≥ 0, m ≥ 0; and its warnings: cons \< −1, eps \< −1, an odd J with a homonuclear molecule. The Fortran compares
+  `Setup_MjMax`, which points to the input value `mjmaxw` (`globaldata.f90`): an absent `MJMax` (default −1) or a
+  negative one has become JMax in `InputNew.f90 ReadInput`, an explicit 0 has not and fails, in both codes. The Fortran
+  stops on these errors with exit status 0 (`ERROR` → `AbortWithError` → `STOP`), the C++ with exit code 2. Tests:
+  `Checks/MorphingViolation.IsRejected/*`, `Input.PesMorphingWithMJMaxAbsentOrNegativeIsValid`,
+  `Input.PesMorphingWarnings`.
+- morph D1<a id="morph-d1"></a>: input keys instead of a file. The Fortran morphs when the run directory holds
+  `pesmorphparameters.dat` (no input key); the C++ reads the same ten fields per term from `PESMorphing` (a list of
+  objects) and the mode from `PESMorphingMode`, so the terms are part of the input, the restart identity and the output
+  files (`analysis.json`, `run_info.json`). A
+  `pesmorphparameters.dat` in the working directory is ignored with a warning. Tests: `Input.PesMorphingIsRead`,
+  `Input.PesMorphingFortranFileIsReportedAsIgnored`.
+- morph D2<a id="morph-d2"></a>: `UseSymmetry` is refused (an input error). The Fortran's morph loops run over all
+  nX·nY (x, y) points while the potential holds only the representatives, so they read and write out of bounds
+  (physics Q3 (c), from reading the code; not run). Test: `Checks/MorphingViolation.IsRejected/UseSymmetry`.
+- morph D3<a id="morph-d3"></a>: the `Corrected` mode, an option (`PESMorphingMode: "Corrected"`); the default,
+  `"Fortran"`, reproduces the Fortran. Corrected transforms back only the change of the chosen coefficients and adds it
+  to V, so V where no term acts stays bitwise unchanged (physics Q3 (a) fixed), and applies `cons` once per distinct
+  coefficient (Q3 (b) fixed); the k-fold `eps` of zero indices, the authors' convention, is kept. Tests:
+  `PotentialMorphing.CorrectedZeroTermLeavesThePotentialBitwise`, `.IsotropicConsOnceCorrectedEightTimesFortran`,
+  `.CorrectedEpsTermsMatchTheClosedForm`.
+- morph D4<a id="morph-d4"></a>: `wdthZ` and `wdthR` must be positive (an input error). The Fortran divides by them
+  without a check: a zero width gives NaN weights, a negative one a weight of the wrong sign (inferred from the
+  formula of `RWeight`, `ZWeight`; not run). Tests: `Checks/MorphingViolation.IsRejected/WidthZZero`, `/WidthZNegative`,
+  `/WidthRZero`, `/WidthRNegative`.
+- morph D5<a id="morph-d5"></a>: not ported: when the run directory also holds `plot_pes.dat` (six lines of
+  minimum and maximum of x, y, θ, φ, Z, r), the Fortran writes the morphed V (before switching) in that box to
+  `PES_plotting_data.dat`. The C++ writes V on the grid with `writePotential` and `PlotSites`
+  ([output_files.md](output_files.md)).
+- morph D6<a id="morph-d6"></a>: errors of the round trip. The Fortran stops with `ERROR` ('Imaginary part of the
+  potential is non-zero') inside its OpenMP loop when a back-transformed value has |Im| > 1e-12 (exit status 0). The
+  C++ checks the same limit at the same place (the θ-weighted values), finishes the parallel loop and throws, naming
+  the lowest failing (Z, r) point, the same at any thread count. A non-finite V is refused before the transform, with
+  its (Z, r) point (the Fortran's check, `ABS(aimag(...)) > 1e-12`, is false for a NaN, so the NaN would spread through
+  the transform to every value of the point; inferred, not run). Test:
+  `PotentialMorphing.NonFinitePotentialIsAnError`.
+- morph D7<a id="morph-d7"></a>: the `.pes` cache. The Fortran morphs inside `computeThePES`, which runs only when no
+  cached `.pes` file is read, and the cache name (`GetPESStringName`: grids, lattice, JMax, MJMax) does not record the
+  morph: a run with a morph file that finds a cache skips the morph, and a cache written by a morphing run is read
+  as the PES by later runs without one (from reading the code; not run). The C++ has no cache
+  ([Not ported: `.pes` file caching](#not-ported-pes-cache)) and always morphs.
 
 ## Upstream changes after 5.19
 

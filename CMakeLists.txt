@@ -218,6 +218,7 @@ add_library(spodvr_core
   src/input/json_input.cpp
   src/input/validate.cpp
   src/input/validate_outputs.cpp
+  src/input/morphing_input.cpp
   src/input/process.cpp
   src/input/wave_packet_params.cpp
   src/fft/fft_sizes.cpp
@@ -260,6 +261,7 @@ add_library(spodvr_core
   src/potential/persson_cu111_potential.cpp
   src/potential/potential_factory.cpp
   src/potential/potential_grid.cpp
+  src/potential/potential_morphing.cpp
   src/potential/pes_cut.cpp
   src/frames/frame_reducers.cpp
   src/frames/frame_extras.cpp

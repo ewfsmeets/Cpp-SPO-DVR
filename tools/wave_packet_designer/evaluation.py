@@ -48,6 +48,7 @@ from program.gas_phase_potentials import gas_phase_potential
 from program.initial_wave_packet import InitialWavePacket, make_initial_wave_packet
 from program.json_input import key_of_field
 from program.memory_estimate import MemoryEstimate, SymmetryCounts, estimate_gpu_memory, estimate_memory
+from program.morphing_input import morphing_warnings, validate_morphing
 from program.point_group import GROUP_ORDER
 from program.potential_systems import SystemParameters, is_data_set_system, system_parameters
 from program.process import absorber_table_warnings, build_derived, effective_z_asymptotic
@@ -168,7 +169,7 @@ def evaluate(p: InputParameters, settings: Settings) -> Evaluation:
         return missing_system_parameters(p, settings)
 
     z_asymptotic = effective_z_asymptotic(p, system)
-    findings = validate_input(p, system, z_asymptotic) + unchecked_cut_bounds(p, system)
+    findings = validate_input(p, system, z_asymptotic) + validate_morphing(p) + unchecked_cut_bounds(p, system)
     if has_errors(findings):
         return Evaluation(p, settings, system, z_asymptotic, findings=tuple(findings), stopped_at="validate_input")
     settings_errors = check_settings(p, system, settings)
@@ -176,7 +177,7 @@ def evaluate(p: InputParameters, settings: Settings) -> Evaluation:
         return Evaluation(p, settings, system, z_asymptotic, findings=tuple(settings_errors), stopped_at=SETTINGS_STAGE)
 
     derived = build_derived(p, system)
-    findings += absorber_table_warnings(derived.absorbers)
+    findings += absorber_table_warnings(derived.absorbers) + morphing_warnings(p)
     grids, grid_findings = make_spatial_grids(p, derived)
     findings += grid_findings
     if grids is None:
@@ -260,7 +261,9 @@ def suggest(p: InputParameters, settings: Settings, dz: float | None = None) -> 
     blockers = tuple(
         f
         for f in original.findings
-        if f.severity is Severity.ERROR and f.origin == "validate_input" and f.key not in keys_it_sets
+        if f.severity is Severity.ERROR
+        and f.origin in ("validate_input", "validate_morphing")
+        and f.key not in keys_it_sets
     )
     if original.system is None or blockers:
         return Suggestion({}, original, blockers)

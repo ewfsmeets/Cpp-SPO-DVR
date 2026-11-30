@@ -13,6 +13,7 @@
 #include "core/index_range.hpp"
 #include "core/unit_conversion.hpp"
 #include "grids/rotational_basis.hpp"
+#include "input/morphing_input.hpp"
 #include "input/validate_outputs.hpp"
 #include "report/pes_cut_file.hpp"
 
@@ -193,17 +194,20 @@ json pes_cut(const InputParameters& p) {
 }
 
 json potential_settings(const InputParameters& p, const DerivedParameters& d) {
-  return {{"use_switching", p.use_switching},
-          {"z_min_switch", p.z_min_switch},
-          {"z_max_switch", p.z_max_switch},
-          {"impose_v_min", p.impose_v_min},
-          {"v_min", d.v_min},
-          {"v_min_ev", p.v_min},
-          {"impose_v_max", p.impose_v_max},
-          {"v_max", d.v_max},
-          {"v_max_ev", p.v_max},
-          {"use_symmetry", p.use_symmetry},
-          {"symmetry_tolerance_ev", p.symmetry_tolerance}};
+  json settings = {{"use_switching", p.use_switching},
+                   {"z_min_switch", p.z_min_switch},
+                   {"z_max_switch", p.z_max_switch},
+                   {"impose_v_min", p.impose_v_min},
+                   {"v_min", d.v_min},
+                   {"v_min_ev", p.v_min},
+                   {"impose_v_max", p.impose_v_max},
+                   {"v_max", d.v_max},
+                   {"v_max_ev", p.v_max},
+                   {"use_symmetry", p.use_symmetry},
+                   {"symmetry_tolerance_ev", p.symmetry_tolerance}};
+  // Only when on: the runs without PES morphing keep their file.
+  if (p.morphing.enabled()) settings["morphing"] = pes_morphing_json(p.morphing);
+  return settings;
 }
 
 // The factors the program uses for its conversions (the Fortran's legacy set, units::legacy).

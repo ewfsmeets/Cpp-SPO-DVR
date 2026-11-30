@@ -4,6 +4,7 @@
 from pathlib import Path
 
 from evaluation import SYMMETRY_OFF, Resources, evaluate
+from program.config import PesMorphTerm
 from program.point_group import PHI_POINTS_MULTIPLE
 from report import format_bytes
 from settings import Settings
@@ -150,3 +151,17 @@ def test_format_bytes_units() -> None:
     cases.append((2048 << 30, "2.0 TiB"))
     for n_bytes, text in cases:
         check_equal(format_bytes(n_bytes), text, f"{n_bytes} bytes")
+
+
+def test_pes_morphing_work_arrays() -> None:
+    """TEST(MemoryEstimate, PesMorphingWorkArrays), 4 threads: one set-up item per run; hardwall_small has 5 full-grid
+    theta points (JMax 4), 25 basis functions, 10 phi points, 3 run theta points and 4 x 4 (x, y) points."""
+    term = PesMorphTerm(n=0, m=0, j=0, mj=0, z_centre=3.0, z_width=0.5, r_centre=1.4, r_width=0.3, cons=0.0, eps=0.001)
+    dvr, fbr, unmorphed = (10 + 1) * 5 * 16, 25 * 16, 3 * 10 * 16
+    for mode, coefficient_arrays in (("Fortran", 1), ("Corrected", 2)):
+        memory = resources_of(HARDWALL_INPUT, Settings(threads=4), morphing_terms=(term,), morphing_mode=mode).memory
+        check_equal(len(memory.items), 6, f"items ({mode})")
+        item = memory.items[1]
+        expected = 4 * ((dvr + coefficient_arrays * fbr) * COMPLEX_BYTES + unmorphed * REAL_BYTES)
+        check_equal((item.name, item.bytes), ("PES morphing work arrays", expected), f"morphing item ({mode})")
+        check_equal((item.during_setup, item.during_propagation), (True, False), f"morphing flags ({mode})")

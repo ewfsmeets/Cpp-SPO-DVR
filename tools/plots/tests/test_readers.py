@@ -381,6 +381,19 @@ def test_potential_reader_refuses_what_it_cannot_index(tmp_path: Path) -> None:
             read_potential(potential_directory(tmp_path / f"case{k}", change))
 
 
+def test_potential_reader_reads_the_morphing(tmp_path: Path) -> None:
+    """limits.morphing (written only when the run morphed the PES) gives its mode and number of terms; without it
+    the limits say no morphing."""
+    plain = read_potential(potential_directory(tmp_path / "plain")).limits
+    assert plain.morphing_mode is None and plain.morphing_terms == 0
+    term = {"n": 1, "m": 0, "J": 2, "mJ": 1, "maxZ": 2.0, "wdthZ": 0.5, "maxR": 1.4, "wdthR": 0.25, "cons": 0.1}
+    morphing = {"mode": "Corrected", "terms": [term | {"eps": 0.0}, term | {"eps": -0.002}]}
+    morphed = read_potential(potential_directory(tmp_path / "morphed", {"limits.morphing": morphing})).limits
+    assert morphed.morphing_mode == "Corrected" and morphed.morphing_terms == 2
+    with pytest.raises(ReadError, match="'mode'"):
+        read_potential(potential_directory(tmp_path / "no_mode", {"limits.morphing": {"terms": []}}))
+
+
 PES_CUT_HEADER = "# V(r, Z) of the PES at fixed x, y, theta, phi (write2DPES)\n# r(bohr)  Z(bohr)  V(hartree)  V(eV)\n"
 
 

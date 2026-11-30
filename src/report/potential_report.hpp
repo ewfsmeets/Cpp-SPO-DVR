@@ -8,6 +8,7 @@
 #include "grids/spatial_grids.hpp"
 #include "input/config.hpp"
 #include "potential/potential.hpp"
+#include "potential/potential_grid.hpp"
 #include "potential/scm/scm_diagnostics.hpp"
 #include "potential/scm/scm_files.hpp"
 #include "report/format.hpp"
@@ -25,5 +26,10 @@ void report_potential(std::ostream& out, const Style& style, const Potential& po
 // CRP's Zmin (SCM D15), with a warning for each check that calls for one.
 void print_scm_potential(std::ostream& out, const Style& style, const ScmInput& input, const ScmSlab& slab,
                          const ScmDiagnostics& diagnostics);
+
+// The PES morphing block (PESMorphing, docs/pes_morphing.md): the mode, the largest change of V and
+// where, and one row per term with its peak weight. Printed after the potential is computed.
+void print_pes_morphing(std::ostream& out, const Style& style, const PesMorphingInput& morphing,
+                        const SpatialGrids& grids, const MorphSummary& summary);
 
 }  // namespace spodvr

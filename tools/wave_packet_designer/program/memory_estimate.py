@@ -1,6 +1,7 @@
 """The memory of the large arrays of a run, array by array, on the CPU and on the GPU.
 
 Shadows: src/propagation/memory_estimate.cpp (estimate_memory),
+src/potential/potential_morphing.cpp (work_bytes_per_thread),
 src/propagation/kinetic_operators.cpp (zr_chunk_size, xy_group_points, xy_in_place_possible,
 xy_momentum_shift_needed),
 src/propagation/angular_transform.hpp (dvr_block_size, cpu_pass_bytes),
@@ -92,6 +93,14 @@ def estimate_memory(
             during_propagation=propagation and not precomputed,
         )
     )
+    if p.morphing_terms:  # PESMorphing: per-thread work arrays while V is morphed, at set-up only
+        morph_bytes = morphing_work_bytes_per_thread(p, angular)
+        note = f"per thread, x {n_threads} threads, set-up only"
+        items.append(
+            MemoryItem(
+                "PES morphing work arrays", morph_bytes // COMPLEX_BYTES, morph_bytes * n_threads, note, True, False
+            )
+        )
     if reduced:
         # GridSymmetry: representative and operation per (x, y) point, a phi map per operation.
         map_values = 2 * n_xy + symmetry.n_operations * angular.n_phi
@@ -100,6 +109,19 @@ def estimate_memory(
     if propagation:
         items += propagation_items(p, grids, angular, symmetry, potential_values, precomputed, n_threads)
     return with_totals(items, peak_is_propagation=False)
+
+
+def morphing_work_bytes_per_thread(p: InputParameters, angular: AngularGrid) -> int:
+    """One thread's work arrays of the PES morphing (PotentialMorphing::work_bytes_per_thread): the DVR blocks of
+    one (Z, r) point on the full theta grid (JMax + 1 points), its coefficients (J <= JMax, |mJ| <= J; twice in
+    the corrected mode, for their change) and the unmorphed values on the run's theta points."""
+    n_xy = p.nx * p.ny
+    n_theta_full = angular.j_max + 1
+    n_rot = n_theta_full * n_theta_full
+    coefficient_arrays = 2 if p.morphing_mode == "Corrected" else 1
+    complex_values = (angular.n_phi + 1) * n_theta_full * n_xy + n_rot * n_xy * coefficient_arrays
+    real_values = angular.n_theta * angular.n_phi * n_xy
+    return complex_values * COMPLEX_BYTES + real_values * REAL_BYTES
 
 
 def propagation_items(

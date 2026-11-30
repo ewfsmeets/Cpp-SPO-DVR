@@ -140,8 +140,8 @@ FIGURES = {
         "--z, --r); right, V_min at the "
         "same Z and the gas-phase bond length. V_min is the lower envelope of V over the run's DVR nodes at fixed "
         "(x, y): each point has its own orientation, contours kink where the node changes, and no rotational or "
-        "zero-point energy is in it. V is the propagation's (switching and the VMin/VMax limits included), relative "
-        "to min V_asy, the lowest V on the r grid of asymptotic_potential.dat (Z = zasymp, theta = 90 deg); "
+        "zero-point energy is in it. V is the propagation's (switching, the VMin/VMax limits and, with PESMorphing, the "
+        "PES morphing included: a note names its mode), relative to min V_asy, the lowest V on the r grid of asymptotic_potential.dat (Z = zasymp, theta = 90 deg); "
         f"hatched: more than {ENERGY_CAP_EV:g} eV above it (not drawn). The sites of PlotSites and the lowest "
         "barrier's point are marked."
     ),

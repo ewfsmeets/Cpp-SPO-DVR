@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -1208,4 +1209,85 @@ TEST(FortranUnformatted, BadMarkersAndShortRecordsAreErrors) {
 
   FortranRecordParser record(std::vector<std::byte>(4), "test record");
   EXPECT_THROW((void)record.read<double>(), CheckpointError);
+}
+
+// --- PES morphing in the restart parameters (checkpoint.cpp add_morph_identity) ------------------------------
+// Direct checkpoint writes and header reads (no run): a checkpoint is read only for the same PESMorphing and
+// PESMorphingMode, with a message that names what differs.
+
+namespace {
+
+// hardwall_short with one PESMorphing term whose cons is `cons` (and a second term when `two_terms`).
+nlohmann::json with_morphing(nlohmann::json json, double cons, bool two_terms = false) {
+  const nlohmann::json term = {{"n", 1},       {"m", 0},      {"J", 2},        {"mJ", 1},      {"maxZ", 2.0},
+                               {"wdthZ", 0.5}, {"maxR", 1.4}, {"wdthR", 0.25}, {"cons", cons}, {"eps", 0.0}};
+  json["PESMorphing"] = two_terms ? nlohmann::json::array({term, term}) : nlohmann::json::array({term});
+  return json;
+}
+
+// A checkpoint of a one-point scattering wave (the specular wave of the input's shape) written for `json` into `path`.
+void write_small_checkpoint(const fs::path& path, const nlohmann::json& json) {
+  const Config config = build_config(parse_input(json));
+  const WavePacket psi{ScatteringWave(1, 1, 1), SpecularWave(config.input.nr, config.input.nz_specular)};
+  write_checkpoint(path, config, 0.0, psi, AnalysisSurfaceState{0, 0, false, 1e-7});
+}
+
+// The message of the header check of `path` against the input `json` ("" when it is accepted).
+std::string header_error(const fs::path& path, const nlohmann::json& json) {
+  const Config config = build_config(parse_input(json));
+  return checkpoint_error([&] { (void)read_checkpoint_surface(path, config); });
+}
+
+}  // namespace
+
+TEST(MorphingIdentity, SameTermsAreAccepted) {
+  const test_support::TemporaryDirectory dir("morph_same");
+  const fs::path path = dir.path() / "checkpoint.bin";
+  const nlohmann::json morphed = with_morphing(short_json(), 0.1);
+  write_small_checkpoint(path, morphed);
+  EXPECT_EQ(header_error(path, morphed), "");
+  nlohmann::json corrected = morphed;
+  corrected["PESMorphingMode"] = "Corrected";
+  write_small_checkpoint(path, corrected);
+  EXPECT_EQ(header_error(path, corrected), "");
+}
+
+TEST(MorphingIdentity, MorphingOnOnlyInTheFileIsRefused) {
+  const test_support::TemporaryDirectory dir("morph_file_only");
+  const fs::path path = dir.path() / "checkpoint.bin";
+  write_small_checkpoint(path, with_morphing(short_json(), 0.1));
+  EXPECT_EQ(header_error(path, short_json()),
+            "the PES morphing (PESMorphing) is off in the input but on in checkpoint '" + path.string() +
+                "'; a restart must use the same parameters");
+}
+
+TEST(MorphingIdentity, MorphingOnOnlyInTheInputIsRefused) {
+  const test_support::TemporaryDirectory dir("morph_input_only");
+  const fs::path path = dir.path() / "checkpoint.bin";
+  write_small_checkpoint(path, short_json());
+  EXPECT_EQ(header_error(path, with_morphing(short_json(), 0.1)),
+            "the PES morphing (PESMorphing) is on in the input but off in checkpoint '" + path.string() +
+                "'; a restart must use the same parameters");
+}
+
+TEST(MorphingIdentity, AnotherNumberOfTermsIsRefused) {
+  const test_support::TemporaryDirectory dir("morph_count");
+  const fs::path path = dir.path() / "checkpoint.bin";
+  write_small_checkpoint(path, with_morphing(short_json(), 0.1, /*two_terms=*/true));
+  EXPECT_EQ(header_error(path, with_morphing(short_json(), 0.1)),
+            "PESMorphing has 1 term(s) in the input but 2 in checkpoint '" + path.string() +
+                "'; a restart must use the same parameters");
+}
+
+// A changed field (cons by one ulp) or mode is named with both values.
+TEST(MorphingIdentity, ChangedTermOrModeIsRefused) {
+  const test_support::TemporaryDirectory dir("morph_changed");
+  const fs::path path = dir.path() / "checkpoint.bin";
+  write_small_checkpoint(path, with_morphing(short_json(), 0.1));
+  const std::string cons_error = header_error(path, with_morphing(short_json(), std::nextafter(0.1, 1.0)));
+  EXPECT_EQ(cons_error.rfind("PESMorphing term 1 cons is ", 0), 0u) << cons_error;
+  nlohmann::json corrected = with_morphing(short_json(), 0.1);
+  corrected["PESMorphingMode"] = "Corrected";
+  const std::string mode_error = header_error(path, corrected);
+  EXPECT_EQ(mode_error.rfind("PESMorphingMode is ", 0), 0u) << mode_error;
 }

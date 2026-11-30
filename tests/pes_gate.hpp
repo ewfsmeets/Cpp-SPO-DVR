@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstddef>
 #include <iostream>
+#include <limits>
 #include <optional>
 #include <string>
 #include <vector>
@@ -71,15 +72,16 @@ struct PesGateResult {
 };
 
 // Gate 1b on values (one per reference point, hartree): the scaled difference of each from the
-// clipped reference value, with floor (hartree), against tolerance.
+// clipped reference value, with the point's floor (hartree), against tolerance.
 inline PesGateResult compare_pes_values(const test::PesReference& ref, const std::vector<double>& values,
-                                        const PotentialLimits& limits, double floor, double tolerance) {
+                                        const PotentialLimits& limits, const std::vector<double>& floors,
+                                        double tolerance) {
   PesGateResult result;
   for (std::size_t i = 0; i < ref.points.size(); ++i) {
     const double expected = with_limits(ref.points[i].v, limits);
     // A NaN reference value is not clipped (NaN != NaN); it fails below.
     if (!std::isnan(ref.points[i].v) && expected != ref.points[i].v) ++result.clipped;
-    const double difference = scaled_difference(values.at(i), expected, floor);
+    const double difference = scaled_difference(values.at(i), expected, floors.at(i));
     // A new maximum, or the first NaN (true for a NaN difference while the maximum is still finite).
     if (!std::isnan(result.max_difference) && !(difference <= result.max_difference)) result.worst = i;
     result.max_difference = nan_aware_max(result.max_difference, difference);
@@ -88,21 +90,58 @@ inline PesGateResult compare_pes_values(const test::PesReference& ref, const std
   return result;
 }
 
+// The same with one floor for every point.
+inline PesGateResult compare_pes_values(const test::PesReference& ref, const std::vector<double>& values,
+                                        const PotentialLimits& limits, double floor, double tolerance) {
+  return compare_pes_values(ref, values, limits, std::vector<double>(ref.points.size(), floor), tolerance);
+}
+
+// The PES morphing cases (docs/validation.md): the morph re-expands all of V at a (Z, r) point, so the
+// rounding of the largest |V| there (the repulsive wall, of order 1e4 hartree) reaches every value of
+// that point. Their gate allows block_factor * eps * max|V| of the (Z, r) point on top of the
+// per-point rule: as a floor of the scaled difference, max(floor, block_factor * eps / tolerance *
+// max|V|). max|V| is taken over the C++ values of each point's (Z, r) block, read through the
+// symmetry maps (hartree).
+inline std::vector<double> block_scaled_floors(const PotentialGrid& potential, const test::PesReference& ref,
+                                               double floor, double tolerance, double block_factor) {
+  const std::size_t n_xy = std::size_t(ref.nx) * ref.ny;
+  const std::size_t n_angles = potential.index.n0;
+  std::vector<double> block_max(potential.index.n2, 0.0);
+  for (std::size_t izr = 0; izr < block_max.size(); ++izr)
+    for (std::size_t ixy = 0; ixy < n_xy; ++ixy)
+      for (std::size_t itp = 0; itp < n_angles; ++itp)
+        block_max[izr] = nan_aware_max(block_max[izr], std::abs(potential(itp, ixy, izr)));
+  const double eps = std::numeric_limits<double>::epsilon();
+  std::vector<double> floors;
+  floors.reserve(ref.points.size());
+  for (const test::PesReference::Point& p : ref.points) {
+    const double block_floor = block_factor * eps / tolerance * block_max[p.ir + std::size_t(ref.nr) * p.iz];
+    floors.push_back(nan_aware_max(floor, block_floor));
+  }
+  return floors;
+}
+
 // Gate 1b as a test: one failure per failing point (its 0-based grid indices, the C++ and the
-// clipped reference value), then the summary line of the regression tests.
+// clipped reference value), then the summary line of the regression tests. floors: one per point.
 inline void expect_pes_gate(const std::string& name, const test::PesReference& ref, const std::vector<double>& values,
-                            const PotentialLimits& limits, double floor, double tolerance) {
+                            const PotentialLimits& limits, const std::vector<double>& floors, double tolerance) {
   ASSERT_EQ(values.size(), ref.points.size());
-  const PesGateResult result = compare_pes_values(ref, values, limits, floor, tolerance);
+  const PesGateResult result = compare_pes_values(ref, values, limits, floors, tolerance);
   for (const std::size_t i : result.failing) {
     const test::PesReference::Point& p = ref.points[i];
     const double expected = with_limits(p.v, limits);
     ADD_FAILURE() << "itheta " << p.itheta << " iphi " << p.iphi << " ix " << p.ix << " iy " << p.iy << " iz " << p.iz
                   << " ir " << p.ir << ": " << values[i] << " vs " << expected << ", scaled difference "
-                  << scaled_difference(values[i], expected, floor) << " above " << tolerance;
+                  << scaled_difference(values[i], expected, floors[i]) << " above " << tolerance;
   }
   std::cout << "  " << name << ": " << ref.points.size() << " points (" << result.clipped
             << " clipped to VMin/VMax), max scaled difference " << result.max_difference << '\n';
+}
+
+// The same with one floor for every point.
+inline void expect_pes_gate(const std::string& name, const test::PesReference& ref, const std::vector<double>& values,
+                            const PotentialLimits& limits, double floor, double tolerance) {
+  expect_pes_gate(name, ref, values, limits, std::vector<double>(ref.points.size(), floor), tolerance);
 }
 
 }  // namespace spodvr::testing

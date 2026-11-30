@@ -10,6 +10,7 @@
 #include "frames/frame_extras.hpp"
 #include "frames/frame_source.hpp"
 #include "grids/rotational_basis.hpp"
+#include "potential/potential_morphing.hpp"
 #include "potential/potential_symmetry.hpp"
 #include "propagation/angular_transform.hpp"
 #include "propagation/kinetic_operators.hpp"
@@ -46,6 +47,11 @@ MemoryEstimate estimate_memory(const Config& config, const SpatialGrids& grids, 
   if (propagation) potential_note = precomputed ? "freed after setup" : "kept";
   estimate.items.push_back({"Potential V", potential_values, potential_values * real_bytes, potential_note, true,
                             propagation && !precomputed});
+  if (p.morphing.enabled()) {  // PESMorphing: per-thread work arrays while V is morphed, at set-up only
+    const std::size_t bytes = PotentialMorphing::work_bytes_per_thread(angular, p.nx, p.ny, p.morphing.mode);
+    estimate.items.push_back({"PES morphing work arrays", bytes / complex_bytes, bytes * n_threads,
+                              "per thread, x " + std::to_string(n_threads) + " threads, set-up only", true, false});
+  }
   if (reduced) {
     // GridSymmetry: representative and operation per (x, y) point, a phi map per operation.
     const std::size_t map_values = 2 * n_xy + symmetry.operations().size() * std::size_t(angular.n_phi());

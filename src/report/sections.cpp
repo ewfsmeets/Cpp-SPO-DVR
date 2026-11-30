@@ -8,6 +8,7 @@
 #include <string_view>
 
 #include "core/unit_conversion.hpp"
+#include "input/morphing_input.hpp"
 
 namespace spodvr {
 
@@ -94,6 +95,9 @@ void print_input_summary(std::ostream& out, const Style& style, const Config& co
   list.add("Title", p.title);
   list.add("System", p.system_id);
   if (!p.crp_dataset.empty()) list.add("CRP data set", p.crp_dataset);
+  if (p.morphing.enabled())
+    list.add("PES morphing", std::format("{} term(s), mode {} (PESMorphing)", p.morphing.terms.size(),
+                                         pes_morph_mode_name(p.morphing.mode)));
   list.add("Run mode", run_mode_name(d.run_mode));
   list.add("Masses", fixed(p.mass1, 6) + ", " + fixed(p.mass2, 6), "amu");
   list.add("Homonuclear", yes_no(p.homonuclear));
@@ -122,6 +126,7 @@ void print_input_summary(std::ostream& out, const Style& style, const Config& co
   list.print(out, style);
   for (const AbsorberTableWarning& w : d.absorber_table_warnings)
     out << "  " << style.warning("WARNING: " + absorber_table_warning(w)) << '\n';
+  for (const std::string& w : d.morphing_warnings) out << "  " << style.warning("WARNING: " + w) << '\n';
 }
 
 void print_grids(std::ostream& out, const Style& style, const Config& config, const SpatialGrids& g,

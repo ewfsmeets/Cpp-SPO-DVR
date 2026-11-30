@@ -2,6 +2,8 @@
 grid with nx != ny, where an (ix, iy) swap shows, the nodes' cells), compute/grids.py's Cartesian positions and
 periodic cells, and the potential colour bar."""
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
@@ -27,7 +29,17 @@ from readers.run_info import Lattice
 from readers.sites import Site
 from style import DIVERGING, SEQUENTIAL, new_figure
 
-NO_LIMITS = PotentialLimits(False, 6.0, 8.0, False, -1.0, False, 10.0)
+NO_LIMITS = PotentialLimits(
+    use_switching=False,
+    z_min_switch_bohr=6.0,
+    z_max_switch_bohr=8.0,
+    impose_v_min=False,
+    v_min_clamp_hartree=-1.0,
+    impose_v_max=False,
+    v_max_clamp_hartree=10.0,
+    morphing_mode=None,
+    morphing_terms=0,
+)
 
 
 def ridge_surface() -> np.ndarray:
@@ -74,9 +86,9 @@ def test_barrier_starts_at_the_lowest_point_of_the_last_row() -> None:
     assert barrier.path[0] == (4, 1) and barrier.path[-1][1] == 3
     assert barrier.height_hartree == 1.5 and (barrier.iz, barrier.ir) == (0, 2) and barrier.saddle
     assert not barrier.at_v_max
-    clamp = PotentialLimits(False, 6.0, 8.0, False, -1.0, True, 1.5)
+    clamp = replace(NO_LIMITS, impose_v_max=True, v_max_clamp_hartree=1.5)
     assert barrier_on(v, 3, clamp).at_v_max
-    above = PotentialLimits(False, 6.0, 8.0, False, -1.0, True, 1.5 * (1 + 2e-12))
+    above = replace(NO_LIMITS, impose_v_max=True, v_max_clamp_hartree=1.5 * (1 + 2e-12))
     assert not barrier_on(v, 3, above).at_v_max
 
 

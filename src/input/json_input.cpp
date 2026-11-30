@@ -5,13 +5,16 @@
 #include <format>
 #include <fstream>
 #include <limits>
+#include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
 #include "core/error.hpp"
 #include "core/real_compare.hpp"
+#include "input/morphing_input.hpp"
 #include "input/validate_outputs.hpp"
 
 namespace spodvr {
@@ -97,6 +100,18 @@ class JsonReader {
     }
   }
 
+  // PESMorphing: a non-empty list of terms, each an object with exactly the fields of pes_morph_term_fields
+  // (n, m, J, mJ integers, the others numbers; a repeated field is refused by DuplicateKeyCheck). Their values
+  // are checked by validate_morphing. Terms count from 1 in the messages, as the lines of the Fortran's file.
+  void read(const std::string& key, std::vector<PesMorphTerm>& target) {
+    if (!present(key, Presence::Optional)) return;
+    const Json& list = json_.at(key);
+    if (!list.is_array()) throw InputError(key, "expected a list of terms");
+    if (list.empty()) throw InputError(key, "an empty list: give at least one term, or leave the key out");
+    target.clear();
+    for (std::size_t k = 0; k < list.size(); ++k) target.push_back(as_morph_term(key, list[k], k + 1));
+  }
+
   // A list of numbers (EnergyResolvedEnergies); their values are checked by validate_output_keys.
   void read(const std::string& key, std::vector<double>& target, Presence presence) {
     if (!present(key, presence)) return;
@@ -160,6 +175,40 @@ class JsonReader {
   static std::string as_string(const std::string& key, const Json& value) {
     if (!value.is_string()) throw InputError(key, "expected a string");
     return value.get<std::string>();
+  }
+
+  // One PESMorphing term (number `term`, from 1): every field present, no other field, each of its type.
+  static PesMorphTerm as_morph_term(const std::string& key, const Json& item, std::size_t term) {
+    const std::string where = std::format("term {}: ", term);
+    if (!item.is_object())
+      throw InputError(key, where +
+                                "each term must be an object with the fields n, m, J, mJ, maxZ, wdthZ, maxR, "
+                                "wdthR, cons, eps");
+    for (const auto& field : item.items())
+      if (!is_pes_morph_term_field(field.key())) throw InputError(key, where + "unknown field '" + field.key() + "'");
+    for (const std::string_view field : pes_morph_term_fields)
+      if (!item.contains(std::string(field)))
+        throw InputError(key, where + "the field '" + std::string(field) + "' is missing");
+    const auto integer = [&](const char* field) {
+      if (!item.at(field).is_number_integer()) throw InputError(key, where + "'" + field + "' must be an integer");
+      return as_integer(key, item.at(field));
+    };
+    const auto number = [&](const char* field) {
+      if (!item.at(field).is_number()) throw InputError(key, where + "'" + field + "' must be a number");
+      return item.at(field).get<double>();
+    };
+    PesMorphTerm t;
+    t.n = integer("n");
+    t.m = integer("m");
+    t.j = integer("J");
+    t.mj = integer("mJ");
+    t.z_centre = number("maxZ");
+    t.z_width = number("wdthZ");
+    t.r_centre = number("maxR");
+    t.r_width = number("wdthR");
+    t.cons = number("cons");
+    t.eps = number("eps");
+    return t;
   }
 
   const Json& json_;
@@ -320,6 +369,14 @@ void read_optional_keys(JsonReader& in, InputParameters& p) {
   in.read("EnergyResolvedSites", p.energy_resolved_sites, optional);
   in.read("EnergyResolvedEnergies", p.energy_resolved_energies, optional);
 
+  // PES morphing (C++ keys; the Fortran reads the file pesmorphparameters.dat, morph D1).
+  in.read("PESMorphing", p.morphing.terms);
+  std::string morph_mode = pes_morph_mode_name(p.morphing.mode);
+  in.read("PESMorphingMode", morph_mode, optional);
+  const std::optional<PesMorphMode> mode = parse_pes_morph_mode(morph_mode);
+  if (!mode) throw InputError("PESMorphingMode", "PESMorphingMode must be \"Fortran\" or \"Corrected\"");
+  p.morphing.mode = *mode;
+
   in.read("DoDump", p.do_dump, optional);
   in.read("FullSMatrix", p.full_s_matrix, optional);
 }
@@ -424,6 +481,9 @@ void check_while_reading(const JsonReader& in, const InputParameters& p) {
   if (!crp && in.contains("CRPlibDataSet"))
     throw InputError("CRPlibDataSet", "CRPlibDataSet is only used with SystemID CRPlibrary or CRPDistrtSurface");
   check_scm_keys(in, p, scm);
+
+  if (in.contains("PESMorphingMode") && !p.morphing.enabled())
+    throw InputError("PESMorphingMode", "PESMorphingMode is only used with PESMorphing (the terms of the morphing)");
 
   if (p.do_flux_analysis) {
     for (const std::string key : {"rFluxAnalysis", "EMinFluxAna", "EMaxFluxAna", "DeltaEFluxAna"})

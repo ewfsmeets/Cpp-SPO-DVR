@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "core/unit_conversion.hpp"
+#include "input/morphing_input.hpp"
 #include "input/validate_outputs.hpp"
 #include "io/series_writer.hpp"
 
@@ -52,29 +53,32 @@ nlohmann::ordered_json potential_manifest_fields(const Config& config, const Spa
   const std::span<const double> thetas = angular.thetas();
   const std::span<const double> weights = angular.theta_weights();
   const std::span<const double> phis = angular.phis();
-  return {{"grids",
-           {{"z_start", grids.z_scattering.start()},
-            {"dz", grids.z_scattering.spacing()},
-            {"nz_potential", grids.nz_potential},
-            {"r_start", grids.r.start()},
-            {"dr", grids.r.spacing()},
-            {"nr", p.nr},
-            {"nx", p.nx},
-            {"ny", p.ny}}},
-          {"theta_nodes_rad", std::vector<double>(thetas.begin(), thetas.end())},
-          {"theta_weights", std::vector<double>(weights.begin(), weights.end())},
-          {"phi_nodes_rad", std::vector<double>(phis.begin(), phis.end())},
-          {"homonuclear", angular.homonuclear()},
-          {"sites", plot_sites_json(p)},
-          {"limits",
-           {{"use_switching", p.use_switching},
-            {"z_min_switch", p.z_min_switch},
-            {"z_max_switch", p.z_max_switch},
-            {"impose_v_min", p.impose_v_min},
-            {"v_min_hartree", config.derived.v_min},
-            {"impose_v_max", p.impose_v_max},
-            {"v_max_hartree", config.derived.v_max}}},
-          {"hartree_to_ev", units::legacy.hartree_to_ev(1.0)}};
+  nlohmann::ordered_json fields = {{"grids",
+                                    {{"z_start", grids.z_scattering.start()},
+                                     {"dz", grids.z_scattering.spacing()},
+                                     {"nz_potential", grids.nz_potential},
+                                     {"r_start", grids.r.start()},
+                                     {"dr", grids.r.spacing()},
+                                     {"nr", p.nr},
+                                     {"nx", p.nx},
+                                     {"ny", p.ny}}},
+                                   {"theta_nodes_rad", std::vector<double>(thetas.begin(), thetas.end())},
+                                   {"theta_weights", std::vector<double>(weights.begin(), weights.end())},
+                                   {"phi_nodes_rad", std::vector<double>(phis.begin(), phis.end())},
+                                   {"homonuclear", angular.homonuclear()},
+                                   {"sites", plot_sites_json(p)},
+                                   {"limits",
+                                    {{"use_switching", p.use_switching},
+                                     {"z_min_switch", p.z_min_switch},
+                                     {"z_max_switch", p.z_max_switch},
+                                     {"impose_v_min", p.impose_v_min},
+                                     {"v_min_hartree", config.derived.v_min},
+                                     {"impose_v_max", p.impose_v_max},
+                                     {"v_max_hartree", config.derived.v_max}}},
+                                   {"hartree_to_ev", units::legacy.hartree_to_ev(1.0)}};
+  // Only when on: the manifests of runs without PES morphing keep their bytes.
+  if (p.morphing.enabled()) fields["limits"]["morphing"] = pes_morphing_json(p.morphing);
+  return fields;
 }
 
 // v_min.bin and v_min_node.bin: one (Z, r) point at a time, every (x, y) point.

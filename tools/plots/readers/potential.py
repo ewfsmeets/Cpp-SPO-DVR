@@ -23,9 +23,10 @@ AXES = {
 }
 
 
-@dataclass
+@dataclass(frozen=True, kw_only=True)
 class PotentialLimits:
-    """How the run changed the PES (the manifest's limits): switching to the gas phase and the VMin/VMax clamps."""
+    """How the run changed the PES (the manifest's limits): switching to the gas phase, the VMin/VMax clamps and
+    the PES morphing (PESMorphing)."""
 
     use_switching: bool
     z_min_switch_bohr: float
@@ -34,6 +35,8 @@ class PotentialLimits:
     v_min_clamp_hartree: float
     impose_v_max: bool
     v_max_clamp_hartree: float
+    morphing_mode: str | None  # "Fortran" or "Corrected" (PESMorphingMode); None without PESMorphing
+    morphing_terms: int  # the number of PESMorphing terms; 0 without
 
 
 @dataclass
@@ -89,15 +92,18 @@ def read_potential(run: Path) -> PotentialData:
 
 
 def limits_of(entry: dict) -> PotentialLimits:
-    """The manifest's limits as PotentialLimits."""
+    """The manifest's limits as PotentialLimits; morphing is there only when the run morphed the PES."""
+    morphing = entry.get("morphing")
     return PotentialLimits(
-        bool(entry["use_switching"]),
-        float(entry["z_min_switch"]),
-        float(entry["z_max_switch"]),
-        bool(entry["impose_v_min"]),
-        float(entry["v_min_hartree"]),
-        bool(entry["impose_v_max"]),
-        float(entry["v_max_hartree"]),
+        use_switching=bool(entry["use_switching"]),
+        z_min_switch_bohr=float(entry["z_min_switch"]),
+        z_max_switch_bohr=float(entry["z_max_switch"]),
+        impose_v_min=bool(entry["impose_v_min"]),
+        v_min_clamp_hartree=float(entry["v_min_hartree"]),
+        impose_v_max=bool(entry["impose_v_max"]),
+        v_max_clamp_hartree=float(entry["v_max_hartree"]),
+        morphing_mode=None if morphing is None else str(morphing["mode"]),
+        morphing_terms=0 if morphing is None else len(morphing["terms"]),
     )
 
 

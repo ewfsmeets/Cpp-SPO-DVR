@@ -127,6 +127,36 @@ TEST(MemoryEstimate, PotentialOnlyRun) {
   EXPECT_EQ(e.propagation_bytes, 0U);
 }
 
+// PES morphing (PESMorphing): one item for the per-thread work arrays, at set-up only. hardwall_small: JMax 4 (5
+// full-grid theta points, 25 basis functions), 10 phi points, 3 run theta points, 4 x 4 (x, y).
+TEST(MemoryEstimate, PesMorphingWorkArrays) {
+  nlohmann::json json = reference_json("hardwall_small");
+  json["PESMorphing"] = nlohmann::json::array({{{"n", 0},
+                                                {"m", 0},
+                                                {"J", 0},
+                                                {"mJ", 0},
+                                                {"maxZ", 3.0},
+                                                {"wdthZ", 0.5},
+                                                {"maxR", 1.4},
+                                                {"wdthR", 0.3},
+                                                {"cons", 0.0},
+                                                {"eps", 0.001}}});
+  const MemoryEstimate fortran = RunGrids(json).estimate(4);
+  json["PESMorphingMode"] = "Corrected";
+  const MemoryEstimate corrected = RunGrids(json).estimate(4);
+  const std::size_t dvr = (10 + 1) * 5 * 16;
+  const std::size_t fbr = 25 * 16;
+  const std::size_t old_values = 3 * 10 * 16;
+  for (const auto& [e, coefficient_arrays] : {std::pair{&fortran, 1}, std::pair{&corrected, 2}}) {
+    ASSERT_EQ(e->items.size(), 6U);
+    const MemoryItem& item = e->items[1];
+    EXPECT_EQ(item.name, "PES morphing work arrays");
+    EXPECT_EQ(item.bytes, 4 * ((dvr + coefficient_arrays * fbr) * complex_bytes + old_values * real_bytes));
+    EXPECT_TRUE(item.during_setup);
+    EXPECT_FALSE(item.during_propagation);
+  }
+}
+
 TEST(FormatBytes, Units) {
   EXPECT_EQ(format_bytes(0), "0 B");
   EXPECT_EQ(format_bytes(1023), "1023 B");

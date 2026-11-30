@@ -9,6 +9,8 @@
 #include "core/constants.hpp"
 #include "core/real_compare.hpp"
 #include "core/unit_conversion.hpp"
+#include "fft/fftw_fft.hpp"
+#include "potential/potential_morphing.hpp"
 #include "potential/potential_symmetry.hpp"
 
 namespace spodvr {
@@ -73,7 +75,7 @@ PotentialGrid compute_potential_grid(const Potential& potential, const Config& c
   const int n_zr = grids.nz_potential * nr;
   const int n_rep = symmetry.n_representatives();
 
-  PotentialGrid grid{Index3D(n_theta * n_phi, n_rep, n_zr), {}, {}, std::move(symmetry)};
+  PotentialGrid grid{Index3D(n_theta * n_phi, n_rep, n_zr), {}, {}, std::move(symmetry), {}};
   grid.values.resize(grid.index.size());  // uninitialised; every element is written below
 
   // Every (Z, r) block is filled independently, so the result does not depend on the threads.
@@ -119,6 +121,14 @@ PotentialGrid compute_potential_grid(const Potential& potential, const Config& c
     }
   }
   if (failure) std::rethrow_exception(failure);
+
+  // PES morphing changes V before the switching and the limits, as in the Fortran.
+  // Fortran: Potential.f90 computeThePES (CALL MorphPotential)
+  if (config.input.morphing.enabled()) {
+    const FftwFft fft;
+    const PotentialMorphing morphing(config, grids, angular, fft);
+    grid.morphing = morphing.apply(grid, group_points);
+  }
 
   if (config.input.use_switching) switch_to_gas_phase(grid, potential, config, grids);
   impose_limits(grid.values, config);

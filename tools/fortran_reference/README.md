@@ -235,7 +235,9 @@ directories of all runs stay in one new `mktemp -d` directory, printed at the st
 run takes about 45 min with the r1713 install on 4 threads: 2381–2538 s (2026-11-12) before the
 case cu111_dailight_short_lowz was added, whose run takes 158 s (2026-11-12), and the SCM cases
 scm_cu111_srp48_small* (8 + 9 s setup, 137 s propagation; 2026-11-15) and cu111_dailight_oblique (2 s setup,
-114 s propagation, under 1 s fine analysis; r1727 install, 2026-11-24); the
+114 s propagation, under 1 s fine analysis; r1727 install, 2026-11-24) and the PES morphing cases
+cu111_dailight_morph_small, _oblique, _hetero (9, 5, 11 s setup) and cu111_dailight_morph_short (324 s
+propagation; r1727 install, 2026-11-30); the
 longest case, cu111_dailight_small with 7000 steps, took 1570 s when run alone (measured
 2026-11-11).
 Then compare the regenerated tree with the committed one ([below](#comparing-two-reference-trees)).

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -28,8 +29,9 @@ constexpr std::uint64_t end_marker = 0x454e44'4f46'4350ULL;  // marks a complete
 // (name, value) pairs of the restart parameters, in file order.
 using ParameterList = std::vector<std::pair<std::string, double>>;
 
-// A sanity bound on the stored count of a corrupt file (the lists below have at most 87 entries).
-constexpr std::uint64_t max_stored_parameters = 1000;
+// A sanity bound on the stored count of a corrupt file (the lists below have at most 87 entries, plus 2 and 10 per
+// term with PESMorphing: room for 9998 terms).
+constexpr std::uint64_t max_stored_parameters = 100000;
 
 // The parameters every file has (format version 2).
 ParameterList fixed_restart_parameters(const Config& config) {
@@ -106,12 +108,32 @@ void add_scm_identity(ParameterList& list, const Config& config) {
                         identity.parameters[layer][k]);
 }
 
+// The name of the first entry of the PES morphing, which holds the number of terms.
+const std::string morph_count_name = "PESMorphing (terms)";
+
+// The PES morphing (PESMorphing, PESMorphingMode), only when it is on: the mode (0 Fortran, 1 Corrected), the
+// number of terms and every field of every term, compared exactly. Files of runs without morphing keep their list.
+void add_morph_identity(ParameterList& list, const PesMorphingInput& morphing) {
+  if (!morphing.enabled()) return;
+  list.emplace_back("PESMorphingMode", morphing.mode == PesMorphMode::fortran ? 0.0 : 1.0);
+  list.emplace_back(morph_count_name, static_cast<double>(morphing.terms.size()));
+  for (std::size_t k = 0; k < morphing.terms.size(); ++k) {
+    const PesMorphTerm& t = morphing.terms[k];
+    const std::string prefix = "PESMorphing term " + std::to_string(k + 1) + " ";
+    const std::pair<const char*, double> fields[] = {
+        {"n", t.n},           {"m", t.m},           {"J", t.j},           {"mJ", t.mj},     {"maxZ", t.z_centre},
+        {"wdthZ", t.z_width}, {"maxR", t.r_centre}, {"wdthR", t.r_width}, {"cons", t.cons}, {"eps", t.eps}};
+    for (const auto& [field, value] : fields) list.emplace_back(prefix + field, value);
+  }
+}
+
 // Input parameters that a restart must not change, with their JSON key names.
 ParameterList restart_parameters(const Config& config) {
   ParameterList list = fixed_restart_parameters(config);
   add_low_z_absorber(list, "ZOptLow", config.input.z_opt_low, config.derived.z_opt_low_factor);
   add_low_z_absorber(list, "ZSpOptLow", config.input.zsp_opt_low, config.derived.zsp_opt_low_factor);
   add_scm_identity(list, config);
+  add_morph_identity(list, config.input.morphing);
   return list;
 }
 
@@ -120,8 +142,16 @@ bool has_name(const ParameterList& list, const std::string& name) {
   return std::any_of(list.begin(), list.end(), [&](const auto& entry) { return entry.first == name; });
 }
 
-// Why the parameter names of a file differ from the input's: a low-Z absorber that is on in only
-// one of them, or else a list of another program version.
+// The value of the entry with this name (none if the list has no such entry).
+std::optional<double> value_of(const ParameterList& list, const std::string& name) {
+  const auto entry =
+      std::find_if(list.begin(), list.end(), [&](const auto& candidate) { return candidate.first == name; });
+  if (entry == list.end()) return std::nullopt;
+  return entry->second;
+}
+
+// Why the parameter names of a file differ from the input's: a low-Z absorber or the PES morphing that is on
+// in only one of them, morphing with another number of terms, or else a list of another program version.
 std::string parameter_list_mismatch(const ParameterList& input, const ParameterList& stored) {
   const std::pair<std::string, std::string> low_z[] = {{"ZOptLow", "scattering"}, {"ZSpOptLow", "specular"}};
   for (const auto& [prefix, grid] : low_z) {
@@ -131,6 +161,14 @@ std::string parameter_list_mismatch(const ParameterList& input, const ParameterL
       return "the low-Z absorber on the " + grid + " grid (" + prefix + "Start, " + prefix + "End) is " +
              (in_input ? "on" : "off") + " in the input but " + (in_file ? "on" : "off");
   }
+  const std::optional<double> input_terms = value_of(input, morph_count_name);
+  const std::optional<double> stored_terms = value_of(stored, morph_count_name);
+  if (input_terms.has_value() != stored_terms.has_value())
+    return std::string("the PES morphing (PESMorphing) is ") + (input_terms ? "on" : "off") + " in the input but " +
+           (stored_terms ? "on" : "off");
+  if (input_terms && *input_terms != *stored_terms)
+    return "PESMorphing has " + std::to_string(static_cast<long long>(*input_terms)) + " term(s) in the input but " +
+           std::to_string(static_cast<long long>(*stored_terms));
   return "unexpected parameter list";
 }
 

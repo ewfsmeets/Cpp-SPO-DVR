@@ -118,6 +118,9 @@ setup hardwall_small
 setup cu111_dailight_short_sym
 setup cu111_dailight_small
 setup cu111_dailight_oblique
+setup cu111_dailight_morph_small
+setup cu111_dailight_morph_oblique
+setup cu111_dailight_morph_hetero
 setup cu111_persson_small
 setup crp_c3v_synthetic_small
 setup crp_c4v_synthetic_small
@@ -141,6 +144,7 @@ propagation cu111_dailight_short_sym
 propagation cu111_dailight_short_lowz
 propagation cu111_dailight_small
 propagation cu111_dailight_oblique
+propagation cu111_dailight_morph_short
 propagation scm_cu111_srp48_small
 
 # 4. The Fortran restart (hardwall_small in two parts).
