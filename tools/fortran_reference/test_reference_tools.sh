@@ -49,8 +49,10 @@
 #                      otherwise the case's, the MANIFEST and staged_inputs (with a prefix) list them
 #                      as inputs; a missing data file and a DVR.inp without the field refuse
 #   staged-cases       stage_inputs on every case of tests/reference without SCM keys: the DVR.inp
-#                      byte for byte, the CRP data set unchanged, nothing else staged, and
-#                      staged_inputs lists exactly what was staged
+#                      byte for byte, the CRP data set unchanged, the pesmorphparameters.dat of its
+#                      PESMorphing terms (morph_file.py), nothing else staged, and staged_inputs lists
+#                      exactly what was staged; a synthetic morphed case: the file's lines, the list
+#                      with a prefix, and a PESMorphingMode "Corrected" refused without a file
 #
 # Usage: tools/fortran_reference/test_reference_tools.sh CASE WORK [CXX]
 #   CASE  one of the cases above;  WORK  scratch directory (recreated);
@@ -432,6 +434,7 @@ touch averages.out fort.21 fort.25"
     ;;
   staged-cases)
     count=0
+    morph_count=0
     for case_dir in "${FORTRAN_REPO_DIR}"/tests/reference/*; do
       [[ -f "${case_dir}/DVR.inp" ]] || continue
       [[ -z "$(json_value "${case_dir}/input.json" SCMParFilepath)" ]] || continue
@@ -446,6 +449,13 @@ touch averages.out fort.21 fort.25"
           fail "${name}: the staged data set differs from ${data_set}"
         staged="DVR.inp dataset"
       fi
+      if [[ -n "$(json_value "${case_dir}/input.json" PESMorphing)" ]]; then
+        python3 -I -B "${tools_dir}/morph_file.py" "${case_dir}/input.json" "${work}/${name}.morph"
+        cmp -s "${work}/${name}.morph" "${work}/${name}/pesmorphparameters.dat" ||
+          fail "${name}: the staged pesmorphparameters.dat is not the one of its PESMorphing terms"
+        staged="${staged} pesmorphparameters.dat"
+        morph_count=$((morph_count + 1))
+      fi
       listing=("${work}/${name}"/*)
       [[ "${listing[*]##*/}" == "${staged}" ]] || fail "${name}: staged ${listing[*]##*/}, expected ${staged}"
       listed="$(in_config staged_inputs "${work}/${name}" | paste -sd ' ')"
@@ -453,7 +463,25 @@ touch averages.out fort.21 fort.25"
       count=$((count + 1))
     done
     ((count >= 11)) || fail "only ${count} cases staged; tests/reference has at least 11"
-    echo "${count} cases staged as before"
+    echo "${count} cases staged as before (${morph_count} with a pesmorphparameters.dat)"
+    # A case with PESMorphing terms: the file is written from them and listed last (record_manifest
+    # hashes it); a PESMorphingMode the Fortran does not have refuses.
+    morph_case="${work}/morph_case"
+    mkdir "${morph_case}" "${work}/morph_run" "${work}/morph_refused"
+    echo 'Title : "a morphed case";' > "${morph_case}/DVR.inp"
+    printf '{"Title": "a morphed case", "PESMorphing": [%s, %s]}\n' \
+      '{"n": 0, "m": 0, "J": 0, "mJ": 0, "maxZ": 3.5, "wdthZ": 0.6, "maxR": 1.4, "wdthR": 0.25, "cons": 0.05, "eps": 0}' \
+      '{"n": 1, "m": 1, "J": 1, "mJ": 1, "maxZ": 4, "wdthZ": 0.7, "maxR": 1.3, "wdthR": 0.2, "cons": -0.02, "eps": 1e-3}' \
+      > "${morph_case}/input.json"
+    expect_success in_config stage_inputs "${morph_case}" "${work}/morph_run"
+    printf '%s\n' 2 '0 0 0 0 3.5 0.6 1.4 0.25 0.05 0.0' '1 1 1 1 4.0 0.7 1.3 0.2 -0.02 0.001' |
+      cmp -s - "${work}/morph_run/pesmorphparameters.dat" ||
+      fail "the staged pesmorphparameters.dat: $(cat "${work}/morph_run/pesmorphparameters.dat")"
+    listed="$(in_config staged_inputs "${work}/morph_run" part1/ | paste -sd ' ')"
+    [[ "${listed}" == "part1/DVR.inp part1/pesmorphparameters.dat" ]] || fail "staged_inputs of a morphed case lists ${listed}"
+    sed -i 's/"PESMorphing"/"PESMorphingMode": "Corrected", "PESMorphing"/' "${morph_case}/input.json"
+    expect_refusal "PESMorphingMode is 'Corrected'" in_config stage_inputs "${morph_case}" "${work}/morph_refused"
+    [[ ! -e "${work}/morph_refused/pesmorphparameters.dat" ]] || fail "the refused staging wrote a pesmorphparameters.dat"
     ;;
   run-script-refusals)
     repo="${work}/repo"

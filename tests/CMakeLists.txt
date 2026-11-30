@@ -177,6 +177,13 @@ add_pytest_test(NAME FortranReference.PesCutsCountAndLines TOOL tools/fortran_re
 add_pytest_test(NAME FortranReference.PesCutsRefusals TOOL tools/fortran_reference
                 SELECT test_pes_cuts.py::test_refusals)
 
+# morph_file.py (tools/fortran_reference/test_morph_file.py): the pesmorphparameters.dat that
+# reference_config.sh stage_inputs writes from a case's PESMorphing terms, and its refusals.
+add_pytest_test(NAME FortranReference.MorphFileLines TOOL tools/fortran_reference
+                SELECT test_morph_file.py::test_lines)
+add_pytest_test(NAME FortranReference.MorphFileRefusals TOOL tools/fortran_reference
+                SELECT test_morph_file.py::test_refusals)
+
 # refdata.py compare (tools/fortran_reference/test_refdata.py): expected/r1727.tsv is valid and
 # matches the committed files, every class of expected/r1713.tsv passes, each fault and each refusal fails. The
 # copies of refdata.py's MANIFEST header, reference trees and NOT_A_CASE (ReferenceManifest.cmake,

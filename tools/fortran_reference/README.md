@@ -18,6 +18,7 @@ strings the three together.
 | `run_setup_reference.sh [case]` | Potential-only run: `fortran_setup_stdout.txt`, `debug_asyp.dat`, `pes_reference.txt` (gates 1, 2) |
 | `run_pes_cut_reference.sh [case]` | write2DPES runs, one per cut of the case's `pes_cuts.json` (its keys added to DVR.inp): `pes_cut_<k>.dat` = the Fortran's 2dpes.dat (gate 1c) |
 | [pes_cuts.py](pes_cuts.py) | Reads and checks a case's `pes_cuts.json` for `run_pes_cut_reference.sh` and `regenerate_all.sh`: the number of cuts, the DVR.inp lines of one, and that the case's DVR.inp sets none of the appended keys |
+| [morph_file.py](morph_file.py) | Writes the Fortran's `pesmorphparameters.dat` from the `PESMorphing` terms of a case's `input.json` (run by `stage_inputs`); refuses a missing or unknown field, an index that is not an integer, a real that is not finite and a `PESMorphingMode` other than `"Fortran"` |
 | [extract_pes.py](extract_pes.py) | Writes `pes_reference.txt` from the Fortran's binary `.pes` file (run by `run_setup_reference.sh`): the angular grid and a subsample of V; the six extra records of an SCM run, detected by counting records, become `#` lines |
 | `run_propagation_reference.sh [case]` | Full run: `fortran_stdout.txt`, `fortran_averages.out`, `fortran_fort21.bin`, `fortran_fort25.txt` (gates 3, 4) |
 | `run_restart_reference.sh` | hardwall_small as two runs, the second a Fortran restart: `fortran_restart_stdout.txt` |
@@ -28,7 +29,7 @@ strings the three together.
 | [refdata.py](refdata.py) `manifest` | Writes (`record`) and deletes (`delete`) the lines of `MANIFEST.tsv` ([below](#manifesttsv)) |
 | [refdata.py](refdata.py) `compare` | Compares two reference trees against an expected-differences file such as [expected/r1727.tsv](expected/r1727.tsv) ([below](#comparing-two-reference-trees)) |
 | [ReferenceManifest.cmake](ReferenceManifest.cmake) | Checks every file a `MANIFEST.tsv` lists against its sha256 (`ctest -R ReferenceManifest`) |
-| `test_reference_tools.sh`, `test_refdata.py`, `test_extract_pes.py`, `test_pes_cuts.py` | The tests of these tools (`ctest -R FortranReference`; no Fortran run, stub installs; they write only to scratch). Every refusal (`error: …`, exit 1) of the shell and Python tools of this directory and its subdirectories has a negative test there, but one: `scm_driver/make_scm_inputs.py` "no position exactly on the cut-off sphere" depends only on the script's constants, so it cannot fire without editing the code. A new refusal gets a test |
+| `test_reference_tools.sh`, `test_refdata.py`, `test_extract_pes.py`, `test_pes_cuts.py`, `test_morph_file.py` | The tests of these tools (`ctest -R FortranReference`; no Fortran run, stub installs; they write only to scratch). Every refusal (`error: …`, exit 1) of the shell and Python tools of this directory and its subdirectories has a negative test there, but one: `scm_driver/make_scm_inputs.py` "no position exactly on the cut-off sphere" depends only on the script's constants, so it cannot fire without editing the code. A new refusal gets a test |
 
 Each script's header gives its arguments, outputs, environment and run time. Every run script
 records the files it writes in the case's `MANIFEST.tsv`.
@@ -101,9 +102,15 @@ is committed in [buildinfo/](buildinfo/).
   repository root, read with Python `json`), copied to `dataset`, `params.dat` and `slab.dat` in
   the scratch directory, with those `DVR.inp` fields set to the short names: the Fortran CRP
   library fails on paths above 50 characters, the SCM module reads at most 100. A missing data
-  file, and a `DVR.inp` without the field, refuse. Every run script records the staged files as
-  inputs in `MANIFEST.tsv` (`staged_inputs`). The C++ regression tests read the same keys
-  relative to the repository root (`tests/reference_case_input.hpp`).
+  file, and a `DVR.inp` without the field, refuse. When the `input.json` has `PESMorphing` (PES
+  morphing; the C++ reads the terms from there), `morph_file.py` writes them as
+  `pesmorphparameters.dat` into the scratch directory, the file the Fortran's `MorphPotential`
+  reads from its run directory (the count, then `n m J mJ maxZ wdthZ maxR wdthR cons eps` per
+  term; reals as Python's shortest round-trip decimal); the case's `DVR.inp` has no morphing
+  field, and the generated file is never committed. Every run script records the staged files as
+  inputs in `MANIFEST.tsv` (`staged_inputs`), `pesmorphparameters.dat` included. The C++
+  regression tests read the same keys relative to the repository root
+  (`tests/reference_case_input.hpp`).
 - **The targets** (`require_unmodified`), before the first run: every file the script writes
   into the reference trees (and the build's copy `buildinfo/<id>.tsv`) is absent, deleted (as
   `regenerate_all.sh` leaves it) or as last committed. A modified, staged or untracked file
@@ -155,7 +162,7 @@ recorded, rows sorted by path. Hashes other than the file's own are shortened to
 | `script` | The script that generated it |
 | `commit` | `git describe --always` of this repository, with `-dirty` when a tracked file outside the reference trees (`tests/**/reference/`) differs from it: those change in every regeneration |
 | `fortran_ref` | The install id (`BUILDINFO.tsv`) and `<program>:<sha256>` of the program that ran: `spodvr.x`, or the CRP or SCM driver linked against the install's objects |
-| `input_sha` | `<input>:<sha256>` of each input as run, comma-separated: the `DVR.inp` with the script's changes, the staged data files (a CRP data set `dataset`, hashed as a tree: the sha256 of its sorted `sha256sum` lines; the SCM files `params.dat`, `slab.dat`), the fine analysis's `fort.22` (equal to the case's `fortran_fort21.bin`), the driver's `*.in` |
+| `input_sha` | `<input>:<sha256>` of each input as run, comma-separated: the `DVR.inp` with the script's changes, the staged data files (a CRP data set `dataset`, hashed as a tree: the sha256 of its sorted `sha256sum` lines; the SCM files `params.dat`, `slab.dat`; the generated `pesmorphparameters.dat`), the fine analysis's `fort.22` (equal to the case's `fortran_fort21.bin`), the driver's `*.in` |
 | `runtime_drift` | The run-time packages whose installed version differs from `BUILDINFO.tsv` (`package=version`), when `SPODVR_FORTRAN_ALLOW_RUNTIME_DRIFT=1` let the run go ahead |
 | `cpu` | The CPU model and `flags:<sha256>` of its feature flags (libm picks code by CPU feature) |
 | `date` | The UTC date of the run |

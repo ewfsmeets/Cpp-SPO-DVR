@@ -207,9 +207,15 @@ STAGED_DATA=(
   PosFilepath slab.dat -         # the SCM slab position file
 )
 
+# The PES morphing file the Fortran reads from its run directory when present (Potential.f90
+# MorphPotential), generated from the PESMorphing terms of a case's input.json (morph_file.py).
+MORPH_FILE_NAME="pesmorphparameters.dat"
+
 # stage_inputs CASE_DIR DIR: copies the case's DVR.inp into DIR, and each data file of STAGED_DATA
 # that its input.json names to DIR/<short name>, with that DVR.inp field set to the short name: the
-# CRP library fails on paths above 50 characters, the SCM module reads at most 100.
+# CRP library fails on paths above 50 characters, the SCM module reads at most 100. When its
+# input.json has PESMorphing, writes DIR/pesmorphparameters.dat from those terms (morph_file.py
+# refuses a PESMorphingMode other than "Fortran").
 stage_inputs() {
   local case_dir="$1" dir="$2" i
   [[ -f "${case_dir}/DVR.inp" ]] || refuse "${case_dir}/DVR.inp not found; name a case of tests/reference"
@@ -217,6 +223,9 @@ stage_inputs() {
   for ((i = 0; i < ${#STAGED_DATA[@]}; i += 3)); do
     stage_data "${case_dir}" "${dir}" "${STAGED_DATA[i]}" "${STAGED_DATA[i + 1]}" "${STAGED_DATA[i + 2]}"
   done
+  [[ -f "${case_dir}/input.json" && -n "$(json_value "${case_dir}/input.json" PESMorphing)" ]] || return 0
+  python3 -I -B "${FORTRAN_REPO_DIR}/tools/fortran_reference/morph_file.py" "${case_dir}/input.json" \
+    "${dir}/${MORPH_FILE_NAME}" || exit 1
 }
 
 # stage_data CASE_DIR DIR KEY NAME MEMBER: when the case's input.json has KEY, copies the file it
@@ -241,13 +250,15 @@ json_value() {
 }
 
 # staged_inputs DIR [PREFIX]: the inputs stage_inputs put into DIR, one per line as PREFIX<name>:
-# DVR.inp, then the staged data files in the order of STAGED_DATA (the inputs of record_manifest).
+# DVR.inp, then the staged data files in the order of STAGED_DATA, then pesmorphparameters.dat
+# (the inputs of record_manifest).
 staged_inputs() {
   local i
   echo "${2:-}DVR.inp"
   for ((i = 1; i < ${#STAGED_DATA[@]}; i += 3)); do
     [[ ! -e "$1/${STAGED_DATA[i]}" ]] || echo "${2:-}${STAGED_DATA[i]}"
   done
+  [[ ! -e "$1/${MORPH_FILE_NAME}" ]] || echo "${2:-}${MORPH_FILE_NAME}"
 }
 
 # set_field FILE NAME VALUE: sets the value of the line "NAME : TYPE : value;" of a DVR.inp,
