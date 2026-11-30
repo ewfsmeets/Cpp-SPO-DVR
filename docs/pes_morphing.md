@@ -354,9 +354,9 @@ the per-case table is in [validation.md](validation.md).
 
 **Negative tests** (`RegressionPesMorphNegative`, `tests/test_regression_pes.cpp`, a ctest of its own so that a moved
 count cannot hide the gates of the other cases): realistic mistakes fail the gate of
-`cu111_dailight_morph_small` far above the tolerance: morphing off (all 46 861 compared values fail, the largest
-scaled difference |ΔV|/max(|V|, 1 eV) 1.83: the `Fortran` mode changes every value), the `Corrected` mode instead of
-the `Fortran` mode (46 861 values, 1.83) and n and m swapped (6452 values, 0.075). The counts are pinned (2026-11-30).
+`cu111_dailight_morph_small` far above the tolerance: morphing off (every compared value fails: the `Fortran` mode
+changes every value), the `Corrected` mode instead of the `Fortran` mode, and n and m swapped. The pinned counts and
+differences are in [validation.md](validation.md#gates).
 
 **Unit tests** (`tests/test_potential_morphing.cpp`, `ctest -R PotentialMorphing`):
 

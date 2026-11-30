@@ -162,8 +162,9 @@ header line.
   with either.
 - Not covered: `apply_zr` (T_Z + T_r) works on units that span all (Z, r) points, so on a NUMA machine
   it reads memory of every socket whatever the schedule.
-- To be investigated: the group size, larger chunks (the Fortran uses (nZ − nzpot)·nR/threads
-  points), `static,1` vs `dynamic,1` on one node, and a default thread count of the physical cores.
+- To be investigated: the group size, larger chunks (Fortran 5.19 used dynamic chunks of
+  (nZ − nzpot)·nR/threads points; 5.24 uses static,1), `static,1` vs `dynamic,1` on one node, and a default
+  thread count of the physical cores.
 
 ## Benchmarking checklist
 

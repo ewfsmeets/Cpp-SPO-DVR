@@ -9,6 +9,21 @@ entry says so. Add every new deviation here. The fine-analysis bugs are describe
 [fortran_bugs/fine_analysis.md](fortran_bugs/fine_analysis.md); the gates that bound the numerical
 differences are in [validation.md](validation.md).
 
+Entries that other files cite carry an ID: an area and a number (SCM D5, analysis D2, physics Q1). Define one as
+a list item that starts with the ID and an anchor, e.g. `- morph D1<a id="morph-d1"></a>: …`; `Docs.Consistency`
+(check decision-ids) fails on a citation of an undefined ID. A new area needs its prefix in `ID_PREFIX` of
+`tools/check_docs.py`, otherwise its citations are not checked.
+
+The module guides explain the differences in context, each in a section "Differences from the Fortran code":
+[grids](../src/grids/README.md#6-differences-from-the-fortran-code-and-why),
+[potentials](../src/potential/README.md#6-differences-from-the-fortran-code-and-why),
+[surface symmetry](../src/symmetry/README.md#9-differences-from-the-fortran-code),
+[gas phase](../src/gasphase/README.md#5-differences-from-the-fortran-code-and-why),
+[propagation](../src/propagation/README.md#8-differences-from-the-fortran-code-and-why). This file is the
+complete list; where the two disagree, this file is right and the guide is stale.
+
+## Input, run modes and features not ported
+
 - `nZSpecular` read depends on `nproj` before `ProjOp` is read (always uses default 2), so the
   Fortran always reads it as the specular grid size. C++: the same (a required key); ProjOp must be 2.
 - flux Q1<a id="flux-q1"></a>: resolved upstream in r1714. Up to r1713 the Fortran stopped when
@@ -61,6 +76,9 @@ differences are in [validation.md](validation.md).
   (`CpuTimings.f90 PrintCpuTimes`, stdout and fort.99): the C++ prints the times of the potential,
   the propagation and the fine analysis. `DoDump` (the gas-phase states in `debug_asyp.dat`) is
   accepted and ignored: the C++ always writes them to `gas_phase_states.dat`.
+
+## Surface symmetry, lattice and the ported PESs
+
 - <a id="surface-symmetry-deviations"></a>Surface symmetry, deviations: the Fortran switches `UseSymmetry` off with a warning for C2v and
   C4v (complete but never validated code) and has no code for C3v/C3; C++ supports all five
   (gates for those: C++ with vs without symmetry). In the C++, a usable group with no operation but
@@ -80,6 +98,9 @@ differences are in [validation.md](validation.md).
   deep in the wall, ~4 meV with VMax 10 eV); the Fortran would use the map silently.
 - Dai-Light PES property, kept: V jumps to the gas-phase value at Z ≥ zasymp = 15 (the surface
   terms are still ~1e-4..1e-3 eV at 14.99).
+
+## Absorbers
+
 - Giving both `ZOptEnergy` and `ZOptFactor` (same for R/ZSp) is an error (Fortran silently ignores
   the factor).
 - absorber D1: resolved upstream in r1718 for `ZOptEnergy`, `ROptEnergy`, `ZSpOptEnergy` and
@@ -122,6 +143,9 @@ differences are in [validation.md](validation.md).
     other by 1. The set-up recomputes the Fortran's point in quad precision (`fortran_grid_point`,
     `src/grids/spatial_grids.cpp`, with `__float128`).
 - The check `ZSpOptStart < ZAsymptotic` is unreachable (implied by the Z0 checks); kept for parity.
+
+## Rounding: quad-precision sites and libmvec
+
 - `-fdefault-real-8` also promotes `DOUBLE PRECISION`, `DFLOAT`, `DBLE` and `…d0` literals to
   REAL(16) (quad precision). Expressions such as `rmin + dfloat(i-1)*delr` (Setup.f90 grids) are
   therefore evaluated in quad and rounded once to double, i.e. correctly rounded (verified: the
@@ -147,6 +171,9 @@ differences are in [validation.md](validation.md).
   (MomentumShifting.f90 computes the same phase with integer `(ix-1)`, i.e. in double).
 - Analysis quad-precision sites (plain double in C++): `the_time = tottym + dfloat(propStep -
   nstep)*dtlan` (Main.f90) and `ensctr = enrgi + dfloat(ien-1)*denrgy` (Analyzor.f90 SetupAnalysis).
+
+## Analysis, restart and non-finite results
+
 - Kept on purpose (`Analyzor.f90 BalintKurtiCoeffs`): with a fixed specular analysis surface the BK
   coefficient of the initial channel is *replaced* by the specular-grid projection (the
   scattering-grid part of that channel is discarded). Its S-matrix phase then refers to that line
@@ -218,9 +245,9 @@ differences are in [validation.md](validation.md).
   The Fortran's checks are tolerant (1e-12), so dtAna in the band below dtStep gives nanspo = 0 (the Fortran stops
   with SIGFPE, the C++ looped forever), dtAve in the band below dtAna gives nave = 0 (SIGFPE in both), and a
   truncated nanspo stops the run before tEnd unless nStep is a multiple of it. The C++ rejects these cases
-  (`validate_input`, comparing the ratios themselves; since analysis D5 the last one is left only where D5's
-  relative and the propagation time's absolute 1e-12 add up over the steps of a dtStep near 1e-12, e.g. dtStep
-  1.0000001e-12, dtAna 2.0000002000018e-12, nStep 200001), and ratios
+  (`validate_input`: the zero counts by the ratios themselves, the multiple of nStep by the truncated count;
+  since analysis D5 the last one is left only where D5's relative and the propagation time's absolute 1e-12 add up
+  over the steps of a dtStep near 1e-12, e.g. dtStep 1.0000001e-12, dtAna 2.0000002000018e-12, nStep 200001), and ratios
   beyond the int the program counts in (dtAna / dtStep with nStep = 0, dtAve / dtAna, dtFrames / dtAna above
   2147483647). dtAve just below m·dtAna (m − 1 analyses per average) stays allowed. Details and demonstration runs:
   [fortran_bugs/input_checks.md](fortran_bugs/input_checks.md#analysis-d4-dtana-or-dtave-just-below-a-multiple).
@@ -242,6 +269,9 @@ differences are in [validation.md](validation.md).
   [fortran_bugs/input_checks.md](fortran_bugs/input_checks.md#analysis-d5-dtana-not-a-whole-multiple-of-dtstep). Tests:
   `Checks/InputViolation.IsRejected/AnalysisD5*`, `Input.AnalysisD5WholeRatiosAreValid`,
   `Input.AnalysisD5RefusesTheRatioWithOrWithoutPlotKeys`; the designer's `tests/test_validate.py`.
+
+## Fortran bugs in the physics and the input checks
+
 - physics Q1<a id="physics-q1"></a>: with `UseSwitching` the asymptotic potential V_asy is the PES at
   ZmaxSwitch (`H2SurfaceSystem.f90` line 426 passes the switched zasymp), while the switch blends V towards the PES at
   the unswitched asymptotic Z (`Potential.f90 switchPotentialToGasPhase`): V steps at ZmaxSwitch, and the asymptotic
@@ -258,10 +288,11 @@ differences are in [validation.md](validation.md).
   5.2 instead of 1). The C++ refuses such restarts (exit code 4): `src/io/fortran_files.cpp` checks fort.22's sizes,
   dtAna, labels and record sizes, `src/app/run.cpp` tStart. Details: [fortran_bugs/physics_q2_restart.md](fortran_bugs/physics_q2_restart.md).
 - physics Q3<a id="physics-q3"></a>: PES morphing (`Potential.f90 MorphPotential`, run when `pesmorphparameters.dat`
-  exists) projects V onto the basis J ≤ JMax at every (Z, r) even for terms that change nothing (up to 0.29 eV in the
-  barrier region of `cu111_dailight_small`), applies `cons` k = 2, 4 or 8 times for zero indices, and runs out of
-  bounds with `UseSymmetry`. The C++ reproduces (a) and (b) in its default mode, `PESMorphingMode: "Fortran"`, which
-  gates 1–4 compare with the reference; the `"Corrected"` mode fixes both (morph D3); (c) is refused (morph D2).
+  exists) projects V onto the basis J ≤ JMax at every (Z, r) even for terms that change nothing (41 meV in the
+  barrier region of `cu111_dailight_small`, up to 0.29 eV at Z ≥ 2 bohr), applies `cons` k = 2, 4 or 8 times for
+  zero indices, and runs out of bounds with `UseSymmetry`. The C++ reproduces (a) and (b) in its default mode,
+  `PESMorphingMode: "Fortran"`, which gates 1–4 compare with the reference; the `"Corrected"` mode fixes both
+  (morph D3); (c) is refused (morph D2).
   Details: [fortran_bugs/physics_q3_morphing.md](fortran_bugs/physics_q3_morphing.md); the feature:
   [pes_morphing.md](pes_morphing.md).
 - input Q1<a id="input-q1"></a>: ROptStart ≤ RStart passes the Fortran's checks, leaves `nrchsp`/`nrchmi` unset (0)
@@ -274,6 +305,9 @@ differences are in [validation.md](validation.md).
 - input Q3<a id="input-q3"></a>: the checks tEnd = tStart + nStep·dtStep and "nStep·dtStep a multiple of dtAna" use
   the absolute tolerance 1e-12, so decimal steps fail at large times (dtStep 0.7, nStep 21000, tEnd 14700). Kept: the
   C++ has the same checks. Details: [fortran_bugs/input_checks.md](fortran_bugs/input_checks.md#input-q3-the-time-checks-reject-valid-decimal-steps).
+
+## Other: ProjOp 1, the analysis-point clamp, the gas phase
+
 - <a id="projop-1"></a>ProjOp = 1 (Fortran `CheckOneGridContinuation`/`ProceedWithOneGrid`) is not ported (legacy
   option); the input reader rejects it.
 - Kept on purpose (`Analyzor.f90 FindNewAnalysisPoint`): the clamp of `izanlySpecChan` to `nschmi`
@@ -282,15 +316,14 @@ differences are in [validation.md](validation.md).
 - Reference-case property (not a bug, same in Fortran): the FGH grid is periodic, so the decay of
   ψ_v below r_min wraps around to r_max (ψ_00(r_max) ≈ 7e-4, a ~1e-7 plateau in between). The r
   absorber (ROptStart = 4.55) removes this tail, ≈ 5e-8 of norm per 10 a.u. of propagation.
-- Gas-phase eigensolver: the Fortran diagonalises the FGH Hamiltonian with its own Jacobi rotations
-  (`jacobi.f90 JacobiTransformMatrix`, called from `FourierGridHamiltonian.f90
-  GetEigenvaluesAndEigenvectors`), the C++ with LAPACK `dsyevd` (`src/linalg/lapack_eigensolver.cpp`,
-  behind the `SymmetricEigensolver` interface). Both then take the states in order of energy, give
-  each the Fortran's sign (the first local maximum of |ψ| seen from the last grid point is positive)
-  and normalise it (`src/gasphase/fourier_grid_hamiltonian.cpp`). The two algorithms round
-  differently: gate 2 allows 1e-12 relative on the energies and 1e-10 on ψ of the analysed levels
-  (1e-10 on the energies of the others); measured on hardwall_small: 1.3e-14 and 8.7e-15
-  (2026-11-15). On the thesis grid the initial-state energy differs by 1.2e-15 hartree
+- Gas-phase eigensolver: the Fortran diagonalises the FGH Hamiltonian with its own Jacobi rotations (`jacobi.f90
+  JacobiTransformMatrix`, called from `FourierGridHamiltonian.f90 GetEigenvaluesAndEigenvectors`), the C++ with
+  LAPACK `dsyevd` (`src/linalg/lapack_eigensolver.cpp`, behind the `SymmetricEigensolver` interface). Both then take
+  the states in order of energy, give each the Fortran's sign (the first local maximum of |ψ| seen from the last
+  grid point is positive) and normalise it (`src/gasphase/fourier_grid_hamiltonian.cpp`). The two algorithms round
+  differently: gate 2 allows 1e-12 relative on the energies and 1e-10 on ψ of the analysed levels (1e-10 on the
+  energies of the others); the margins: [validation.md](validation.md#gates), gate 2. On the thesis grid the
+  initial-state energy differs by 1.2e-15 hartree
   ([validation_thesis_fig5_3_dz](validation_thesis_fig5_3_dz/README.md)).
 
 ## CRP library (`src/crplib/`, SystemID `CRPlibrary`)

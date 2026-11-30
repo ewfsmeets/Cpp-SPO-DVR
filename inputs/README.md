@@ -10,6 +10,14 @@ are `thesis_fig5_3_dz/` and `thesis_fig5_3_er/` (their READMEs give the numbers)
 throughout (energies converted with 1 Ha = 27.2114 eV, masses with 1 amu = 1822.89 mₑ); M is the
 total molecular mass (H₂: 3674.2 mₑ), μ the reduced mass.
 
+Sections: [1 Terms](#1-terms) · [2 Recipe](#2-recipe) ·
+[3 Wave packet](#3-the-wave-packet-is-set-by-its-energy-range) · [4 dZ](#4-dz-the-grid-must-hold-the-momenta) ·
+[5 Z0](#5-z0) · [6 Specular analysis line](#6-the-specular-analysis-line) · [7 Absorbers](#7-absorbers) ·
+[8 Total time and energy grid](#8-total-time-and-energy-grid) · [9 Grid sizes and memory](#9-grid-sizes-and-memory) ·
+[10 Verifying a new input](#10-verifying-a-new-input) · [11 CRP data sets](#11-crp-data-sets-systemid-crplibrary) ·
+[12 SCM](#12-scm-distorted-surface-systemid-crpdistrtsurface) ·
+[13 When something goes wrong](#13-when-something-goes-wrong)
+
 ## 1. Terms
 
 - **Scattering grid**: the full 6D grid (Z, r, x, y, θ, φ). Points `Z_i = ZStart + i·dZ`,
@@ -25,8 +33,9 @@ total molecular mass (H₂: 3674.2 mₑ), μ the reduced mass.
   the asymptotic channels at every analysis step (Balint-Kurti (BK) analysis).
 - **Specular analysis line** (`DynamZSpAna: true`): analysis line of the initial channel on the
   specular grid. It moves with the packet (section 6).
-- **`TolSp`**: norm tolerance of the specular grid (required, no default; 1e-7 in the examples):
-  initial norm outside the allowed region, and the threshold that stops the specular analysis line.
+- **`TolSp`**: norm tolerance of the specular grid (required, no default; 1e-7 in the hardwall and thesis examples,
+  5e-9 in scm_example): initial norm outside the allowed region, and the threshold that stops the specular analysis
+  line.
 - **Absorber** (complex absorbing potential, CAP): −iV_opt over [start, end]; removes outgoing
   waves. R and T: the fractions of a 1D plane wave that it reflects and transmits.
 - **Wrap-around**: the grids are periodic (FFT). A wave leaving one end of a grid re-enters at the
@@ -219,7 +228,8 @@ waves, a high one reflects slow ones.
   grid points. The set-up checks every absorber and prints a WARNING naming the point when the two
   programs disagree; moving that end by about 1e-13 bohr (within the 1e-12 tolerance of the
   grid-end checks) removes the disagreement. The rule "end on the last grid point" (step 9) is
-  checked in the same way.
+  checked in the same way. Only the agreement with the Fortran program is at stake: each program on its own
+  applies its absorber consistently.
 
 ## 8. Total time and energy grid
 
@@ -295,6 +305,11 @@ wall a rest norm of 1.5e-5 gave errors in P up to 6.5e-3, and with the line fixe
 2. Run to t ≈ 500 a.u.: the total norm drops by ≲ 1e-7 (DZ: 1 − 4.7e-8; with dZ 0.15 it was
    1 − 3.3e-6), and no "fixed at" message appears before the packet reaches `Zana`.
 3. At the end: the norm not yet analysed, and a second run with a longer `tEnd` (section 8).
+4. The basis and the other grids: the plot tool's verdict (`spodvr_plot.py verdict RUN`,
+   [tools/plots](../tools/plots/README.md#the-verdict)) reports flux in j′ = JMax or in the outermost analysed
+   diffraction channels, gas-phase states at the ends of the r grid and, with `dtFrames`, the packet at a grid or
+   momentum-grid edge. JMax, MJMax, nX, nY and the r grid are converged only by a run with larger values,
+   `dtStep` by one with a smaller step (section 4).
 
 ## 11. CRP data sets (`SystemID` `CRPlibrary`)
 
@@ -338,3 +353,15 @@ the model, the files, the set-up report, ensembles and the open questions). Sect
 - **Paths** (`CRPlibDataSet`, `SCMParFilepath`, `PosFilepath`) are relative to the working
   directory: run all inputs from one working directory, or use absolute paths.
 - A technical example (not physics): [scm_example/](scm_example/README.md).
+
+## 13. When something goes wrong
+
+| What you see | What it means, where to look |
+|---|---|
+| `Input error: <key>: …`, exit code 2 | the key's row in [input_schema.md](../docs/input_schema.md); the designer's `check` lists every error of the failing stage, not only the first |
+| the norm drops from t = 0, or "Analysis surface on the specular grid … fixed at Z = …" in the first few hundred a.u. | outward momentum in the initial packet: sections 3, 4 and 6 |
+| the MEMORY ESTIMATE warns that the run does not fit; `--device cuda` stops before the potential | section 9; `UseSymmetry`; [cuda.md](../docs/cuda.md#memory) |
+| set-up warning "Rotational basis too small to describe all open channels!" or "the diffraction basis is too small to describe all open channels" | JMax, or nX and nY (or `DifOrdAna`), do not reach every open channel at the highest energy: check with larger values; the plot tool's verdict reports "flux at the edge of the basis" |
+| P_reaction below 0 | the scattering probabilities sum above 1: their errors (absorber reflection, the tail), section 8; the verdict's "unitarity error" |
+| P_reaction too high at the lowest energies | flux not yet across the analysis lines at `tEnd`: section 8, a longer `tEnd` |
+| exit code 5, "Non-finite result" | [README: Exit codes](../README.md#exit-codes); the verdict's "propagation diverged" |

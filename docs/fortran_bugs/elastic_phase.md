@@ -351,10 +351,11 @@ A deliberate deviation from the Fortran (analysis D2). It changes only the phase
    checkpoint, so every phase refers to `Zana` as in the Fortran's fort.25. No production mode, no input key, and
    the tolerances are unchanged. No other gate compared phases then; since the reference is r1727, gate 4 compares
    the on-the-fly elements, phases included, with the Fortran's (both refer the initial state to Z_sp).
-5. **The plot tool** follows: its copy of the S-matrix formula (`tools/plots/copies/s_matrix.py`
-   `channel_factors`) takes each channel's measurement line. `PlotRuns.test_runs_s_matrix` rebuilds `s_matrix.tsv`
-   with the lines from `checkpoint.bin`, and gains a negative case: every phase at `Zana` fails at all 41 energies
-   of the oblique Dai-Light fixture (the smallest error 0.022 of the largest |S|, against the tolerance 1e-12).
+5. **The plot tool** follows: its copy of the S-matrix formula (`tools/plots/copies/s_matrix.py` `channel_factors`)
+   takes each channel's measurement line. `PlotRuns.s_matrix` (`tools/plots/tests/test_runs_s_matrix.py`) rebuilds
+   `s_matrix.tsv` with the lines from `checkpoint.bin`, and gains a negative case: every phase at `Zana` fails at
+   all 41 energies of the oblique Dai-Light fixture (the smallest error 0.022 of the largest |S|, against the
+   tolerance 1e-12).
 6. **Tests:**
    - `ElasticPhase.HardWallElasticElementIsTheExactReflection` (`tests/test_elastic_phase.cpp`, ≈ 20 s at 8
      threads). A hard-wall run (`hardwall_small` with JMax 2, 6 rotational states, and 2 × 2 (x, y) points; until
@@ -370,9 +371,9 @@ A deliberate deviation from the Fortran (analysis D2). It changes only the phase
      - every other element is bitwise unchanged;
      - |S| and P_total are unchanged;
      - a line at `Zana` gives the Fortran's result bit for bit.
-   - `FineAnalysis` (`tests/test_fine_analysis.cpp`): the on-the-fly and the fine analysis agree with a specular line
-     off `Zana`.
-   - `Restart.SplitRunIsBitwiseIdenticalToTheUnsplitRun`: an analysis-only run without the checkpoint is refused
+   - `FineSpectrum.PrefactorsMatchOnTheFlyAnalysis` and its `…WithParallelMomentum` twin
+     (`tests/test_fine_analysis.cpp`): the on-the-fly and the fine analysis agree with a specular line off `Zana`.
+   - `RestartFiles.MissingFileStopsTheRunBeforeTheSetUp`: an analysis-only run without the checkpoint is refused
      (native and Fortran file names).
 7. **Verification** (2026-11-21, on top of commit 8b85aa8, CPU build):
    - The full suite: 83 Python tests (`ctest -L python -j 8`, 708 s) and 842 C++ tests (`ctest -LE python`, 855 s),

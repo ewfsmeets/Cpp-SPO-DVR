@@ -39,8 +39,8 @@ Measured on 2026-11-20 with the `build-cuda-fast` build on an RTX 4070 Ti:
 - **Run time:** 4.0 h, against 1.3 h for the same propagation without plot keys. The frames take
   2.5 h (10.3 s each, three quarters of it the five `FrameExtras`). `dtFrames` 100 makes them five
   times cheaper.
-- **Disk:** about 16 GB in all: 8.3 GB of frames, 6.4 GB checkpoint, 766 MiB `energy_resolved/`,
-  266 MiB BK coefficients, 114 MiB `potential/`. The program prints the projected size and cost of
+- **Disk:** about 16 GB in all: 8.8 GB (8.2 GiB) of frames, 6.4 GB checkpoint, 766 MiB `energy_resolved/`,
+  254 MiB BK coefficients, 114 MiB `potential/`. The program prints the projected size and cost of
   each key at set-up and refuses a run whose plot data would not fit on the disk.
 - **Memory:** 6.7 GiB host (peak); on the GPU as `../thesis_fig5_3_dz/` (8.8 GiB estimated).
 
@@ -59,6 +59,7 @@ uv run tools/plots/view.py runs/thesis_fig5_3_dz_plotting_cuda_fast
 
 The report writes the figures, a Markdown page with the run's verdict and an explanation under every
 figure. The viewer shows the packet at any surface point and time. On the CPU, leave out
-`--device cuda`: the program projects 6.6 s per frame there (20 % of the propagation between
-frames), but the propagation itself is several times slower.
+`--device cuda`: the program projects 5.95 s per frame there (18 % of the propagation between
+frames; `src/report/frame_files.cpp`, from the per-value costs measured on 2026-11-20 and 2026-11-25), but the
+propagation itself is several times slower.
 There is no Fortran `DVR.inp` here: the plot keys exist only in the C++ program.

@@ -34,7 +34,7 @@ README). Here N_tot = 435 × 112·32·16·16 = 399 million.
 - No `UseSymmetry`: the Persson PES is not periodic on the grid (it converts coordinates with
   0.529167 Å/bohr but the lattice constant with 0.529177), so the symmetry self-check fails.
 
-## Cost (this machine)
+## Cost (AMD Ryzen 7 5800X, 8 threads; RTX 4070 Ti, 12 GB)
 
 CPU (8 threads): 5.9 GiB wave function plus 3.7 GiB potential, 9.6 GiB in total. exp(−iV dt)
 exceeds the 4 GiB table limit and is computed in every step. With the 90-point grid a step took

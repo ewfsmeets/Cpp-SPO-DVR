@@ -39,7 +39,7 @@ S-matrix time integral (lines 447–470):
               smtrx(is,iv,ien) = smtrx(is,iv,ien) + balcf(is,iv) * phaz * dtmul
 ```
 
-The new records are labelled from the input's tStart (`Main.f90` line 402):
+The new records are labelled from the input's tStart (`Main.f90` line 403):
 
 ```fortran
            the_time = tottym + dfloat(propStep - nstep) * dtlan

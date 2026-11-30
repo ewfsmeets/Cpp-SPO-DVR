@@ -421,6 +421,9 @@ Start it with a *different* `--output-dir`.
   time steps, wave packet and absorbers against the checkpoint.
 - The S matrix of the restarted run covers the whole propagation; a split run gives bitwise the
   same results as one long run.
+- The checkpoint is written once, at `tEnd`: a run stopped earlier (a batch system's time limit, a crash)
+  cannot be continued. For a calculation longer than one job may run, give each segment an `nStep` that
+  fits the limit and continue it with a restart.
 - **Fortran restart files:** read them with `"RestartFormat": "fortran"` (fort.8/fort.9 and
   fort.22/fort.21) and write them with `"CheckpointFormat": "fortran"` or `"both"`
   ([keys](docs/input_schema.md#checkpoint--restart-keys-c-only)).
@@ -533,12 +536,13 @@ CPU and the C++ GPU code were run and compared state by state:
   40 steps on that grid.
 - The full record, with figures: [docs/validation_thesis_fig5_3_dz](docs/validation_thesis_fig5_3_dz/README.md).
 
-**The validated domain.** The cases compared with the Fortran start H₂ in (v = 0, j = 0) at normal
-incidence, and one in (v = 0, j = 1, mJ = −1) at oblique incidence (`cu111_dailight_oblique`: 0.1 eV parallel
-energy at 17°). Other initial states (v > 0, larger j) and other molecules are not compared with the Fortran
-code. Convergence remains the user's task: [inputs/README.md](inputs/README.md) covers the
-Z and r grids, the wave packet and the absorbers; the rotational basis (JMax, MJMax) and the surface
-grid (nX, nY) are checked by runs with larger values.
+**The validated domain.** The cases propagated against the Fortran (gates 3 to 5) start H₂ in (v = 0, j = 0)
+at normal incidence, and one in (v = 0, j = 1, mJ = −1) at oblique incidence (`cu111_dailight_oblique`: 0.1 eV
+parallel energy at 17°). Other initial states (v > 0, larger j) are not compared with the Fortran code, and other
+molecules only in gates 1 and 2 (HD: `cu111_dailight_morph_hetero`, the potential and the gas-phase states).
+Convergence remains the user's task: [inputs/README.md](inputs/README.md) covers the Z and r grids, the wave
+packet and the absorbers; the rotational basis (JMax, MJMax) and the surface grid (nX, nY) are checked by runs
+with larger values.
 
 ## Performance
 
@@ -591,7 +595,7 @@ The production-size calculation above (DZ PES, 7000 steps), as run on one deskto
     vibrationally inelastic) refers to the specular analysis line where they are measured; the
     Fortran's fine analysis refers it to `ZAnalysis`, several radians off (the probabilities are the same;
     its on-the-fly analysis does as the C++ since r1720) ([analysis D2](docs/fortran_deviations.md#analysis-d2));
-  - the surface symmetry is also used for C2v and C4v.
+  - the surface symmetry is also used for C2v, C3v, C3 and C4v (the Fortran uses it for C6v only).
 - **Flux analysis:** not ported. With `ProjOp` 2 the Fortran's flux leaves out the initial channel
   on the specular grid ([findings](docs/flux_analysis_findings.md)).
 - **Feature by feature:** [docs/port_status.md](docs/port_status.md). Every known difference:
@@ -604,6 +608,7 @@ The production-size calculation above (DZ PES, 7000 steps), as run on one deskto
 |---|---|
 | [inputs/README.md](inputs/README.md) | how to choose the grids, wave packet, analysis lines and absorbers; how to check a run |
 | [docs/method.md](docs/method.md) | the method as the code implements it: grids, the two grids, one analysis step in code order, FFT conventions, the S matrix |
+| module guides: [grids](src/grids/README.md), [potentials](src/potential/README.md), [surface symmetry](src/symmetry/README.md), [gas phase](src/gasphase/README.md), [propagation](src/propagation/README.md), [GPU kernels](src/cuda/README.md), [CRP library](src/crplib/README.md) | each part of the program in depth: the physics, how the code does it and why, its differences from the Fortran, how to change it |
 | [docs/input_schema.md](docs/input_schema.md) | every input key: type, default, unit, checks |
 | [docs/output_files.md](docs/output_files.md) | every output file and column; the correspondence with the Fortran output |
 | [docs/validation.md](docs/validation.md) | the five gates: cases, tolerances, results, reference data |
@@ -622,7 +627,7 @@ The production-size calculation above (DZ PES, 7000 steps), as run on one deskto
 | [tools/wave_packet_designer/README.md](tools/wave_packet_designer/README.md) | the wave-packet designer |
 | [tools/plots/README.md](tools/plots/README.md) | the plots and the report of a run |
 | [tools/fortran_reference/README.md](tools/fortran_reference/README.md) | building the Fortran reference and regenerating the reference data |
-| [docs/developer_guide.md](docs/developer_guide.md) | for changes to the code: the module map, the propagation in one page, the coding rules, checklists (a new PES, input key, large array, output file, a Fortran routine) |
+| [docs/developer_guide.md](docs/developer_guide.md) | for changes to the code: the module map, the propagation in one page, the coding rules, checklists (a new PES, input key, operator stage, large array, output file, regression case, a Fortran routine, code a Python tool copies) |
 | [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) | build variants, the test suite in detail, formatting and linting, the repository layout |
 
 ## Contributing

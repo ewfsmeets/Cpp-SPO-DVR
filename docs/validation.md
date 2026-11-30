@@ -62,13 +62,14 @@ keep the 5.19 model with its `s1_real` typo ([fortran_bugs/fine_analysis.md](for
 
 ## Gates
 
-Status on the 5.24 r1713 reference data (measured 2026-11-15 at 8b3df8d with 8 threads; the margins of
-gates 3–5 below were measured at the switch, and the setup data of gates 1 and 2 did not change
-with it): the full ctest, 809 tests = 803 passed + 6 skipped (the five long tests and
-`CrpLib.Cases/FortranMoleculeSurface.GasPhase/"c6v_pairwise_angstrom"`, which has no gas-phase
-reference); the long tests (`SPODVR_LONG_TESTS=1 ctest -R 'Long($|\.)'`), 5 of 5; the CUDA tests
-including the long ones, 24 of 24 (gates 3 and 4 on the GPU; 7000-step BK within 8.5e-13 (hard
-wall) and 9.3e-13 (Dai–Light) of the scale, measured 2026-11-12).
+Every gate passes on the r1727 reference data; the test counts and run times of the last full run are in the
+[README](../README.md#testing). The tests that skip there are the five long tests and
+`CrpLib.Cases/FortranMoleculeSurface.GasPhase/"c6v_pairwise_angstrom"`, which has no gas-phase reference. The
+long tests (`SPODVR_LONG_TESTS=1 ctest -R 'Long($|\.)'`, [CONTRIBUTING](CONTRIBUTING.md#long-tests)) run the
+7000-step cases, the negative tests of the low-Z and SCM gates and the CRP cluster-pruning check; the CUDA
+tests run gates 3 and 4 on the GPU (7000-step BK within 8.5e-13 (hard wall) and 9.3e-13 (Dai–Light) of the
+scale, measured 2026-11-12). Margins below without a date were measured on the r1713 data or later; the r1727
+data differ from those only as [Reference history](#reference-history) lists.
 
 Main reference case: `tests/reference/hardwall_small/DVR.inp` (Fortran input), with the Fortran
 output next to it; the corrugated Cu(111) cases are in their own directories.

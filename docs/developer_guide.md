@@ -9,21 +9,23 @@ The GPU backend has its own guide: [src/cuda/README.md](../src/cuda/README.md); 
 ## Module map
 
 One line per directory of `src/`, with the Fortran files it replaces. Every `.cpp` file starts with a
-comment naming its responsibility and, where there is one, its Fortran origin.
+comment naming its responsibility and, where there is one, its Fortran origin. A directory name links to
+its own guide where it has one: the physics and the code of that part and its differences from the Fortran;
+all but `crplib/` close with a section on changing that code. Read it before changing the code.
 
 | Directory | What it holds | Fortran |
 |---|---|---|
 | `app/` | the program driver (`run.cpp`: input, grids, PES, gas phase, propagation, output), the command line, the backend factory (the only `#ifdef SPODVR_HAVE_CUDA`), the fine-analysis run | `Main.f90` |
 | `input/` | the JSON reader and the checks made while reading, `validate_input`, the derived parameters (`build_config`), the plot-key checks | `InputNew.f90` (ReadInput, ValidateInput, ProcessInput), `Setup.f90` (scalar part) |
 | `core/` | constants, the two unit sets, tolerant real comparisons, errors, aligned vectors, the loop schedule | `constants.f90`, `MyOperators.f90` |
-| `grids/` | the Z, r, x, y grids with their momenta, the (θ, φ) DVR grid, Gauss–Legendre, associated Legendre functions, the rotational basis | `Setup.f90`, `setupdvr.f90`, `angulargrid.f90`, `legendre.f90` |
-| `potential/` | the `Potential` interface and the PESs (hard wall, Dai–Light, Persson, the CRP adapter, the SCM correction in `scm/`), the factory, the potential on the grid, the surface-symmetry self-check, the 2D cut | `H2SurfaceSystem.f90`, `Potential.f90`, the PES modules, `DistortedSurfacePES.dir/` |
-| `crplib/` | the CRP library port (standard library only, own constants and units) | `CRPlibrary.dir/` |
+| [`grids/`](../src/grids/README.md) | the Z, r, x, y grids with their momenta, the (θ, φ) DVR grid, Gauss–Legendre, associated Legendre functions, the rotational basis | `Setup.f90`, `setupdvr.f90`, `angulargrid.f90`, `legendre.f90` |
+| [`potential/`](../src/potential/README.md) | the `Potential` interface and the PESs (hard wall, Dai–Light, Persson, the CRP adapter, the SCM correction in `scm/`), the factory, the potential on the grid, the surface-symmetry self-check, the 2D cut | `H2SurfaceSystem.f90`, `Potential.f90`, the PES modules, `DistortedSurfacePES.dir/` |
+| [`crplib/`](../src/crplib/README.md) | the CRP library port (standard library only, own constants and units) | `CRPlibrary.dir/` |
 | `fortran_text/` | the list-directed reader shared by `crplib/` and the SCM code | gfortran `READ(unit,*)` |
-| `symmetry/` | surface operations, point groups from generators, the lattice, the grid symmetry (representatives and orbits) | `C*vSurfaceSymmetry.f90` (generalised) |
-| `gasphase/` | the Fourier grid Hamiltonian of the vibration and the rovibrational states | `FourierGridHamiltonian.f90`, `GasPhase.f90` |
-| `propagation/` | the operator stages (kinetic, potential, specular, angular transform), their tables, the split-operator schedule, the CPU backend, the time loop, averages, the analysis surface, the initial packet, the memory estimate | `SplitOperator.f90`, `KineticOp.f90`, `Potential.f90`, `Absorption.f90`, `TwoGrids.f90`, `transform.f90`, `WaveFunction.f90`, `Averages.f90` |
-| `cuda/` | the GPU backend (optional) | — |
+| [`symmetry/`](../src/symmetry/README.md) | surface operations, point groups from generators, the lattice, the grid symmetry (representatives and orbits) | `C*vSurfaceSymmetry.f90` (generalised) |
+| [`gasphase/`](../src/gasphase/README.md) | the Fourier grid Hamiltonian of the vibration and the rovibrational states | `FourierGridHamiltonian.f90`, `GasPhase.f90` |
+| [`propagation/`](../src/propagation/README.md) | the operator stages (kinetic, potential, specular, angular transform), their tables, the split-operator schedule, the CPU backend, the time loop, averages, the analysis surface, the initial packet, the memory estimate | `SplitOperator.f90`, `KineticOp.f90`, `Potential.f90`, `Absorption.f90`, `TwoGrids.f90`, `transform.f90`, `WaveFunction.f90`, `Averages.f90` |
+| [`cuda/`](../src/cuda/README.md) | the GPU backend (optional) | — |
 | `analysis/` | the analysis basis, Balint-Kurti coefficients, the S matrix, the fine analysis, the norm budget (what each absorber removes per analysis window), the energy-resolved sums | `RotDifBasis.f90`, `Analyzor.f90`, `AsympInfo.f90` |
 | `frames/` | the reductions of ψ for `dtFrames` and `FrameExtras` | — |
 | `io/` | native checkpoint and BK files, the Fortran restart files, gfortran unformatted records, series directories | `WaveFunction.f90`, `AsympInfo.f90` |
@@ -32,6 +34,9 @@ comment naming its responsibility and, where there is one, its Fortran origin.
 | `report/` | everything printed and every data file (numerical modules return data and print nothing) | the Fortran's output statements |
 
 ## The propagation in one page
+
+In depth: [src/propagation/README.md](../src/propagation/README.md) (the CPU stages, with the physics) and
+[src/cuda/README.md](../src/cuda/README.md#3-one-time-step-everything-that-runs-in-order) (the GPU).
 
 - `WavePacketPropagation` (`propagation/propagation.cpp`) runs the time loop: per analysis step one
   call of the backend, then the analysis (BK coefficients, S-matrix sums), the averages (every dtAve)
@@ -52,10 +57,8 @@ comment naming its responsibility and, where there is one, its Fortran origin.
   ir + nr·iz)`, the specular wave `(ir, iz)`, the potential `(iφ + nφ·iθ, ixy, ir + nr·iz)`. The GPU
   keeps ψ as `(izr, irot, ixy)`.
 - The stored potential is −V·dt, and only for Z below z_asymptotic (`nz_potential` points).
-- The CPU's angular transform runs over the (x, y) columns of a (Z, r) point in passes of
-  `AngularTransform::columns_per_pass` columns (a constant byte limit, so the bits never depend on the
-  machine), and T_xy runs on the block itself when a group holds one point, there is no momentum
-  shift and the block is a multiple of 64 bytes (`ScatteringKineticOperator::transforms_in_place`).
+- How the CPU blocks the work (column passes of the angular transform, the in-place T_xy) and why the
+  bits never depend on the machine: [src/propagation/README.md](../src/propagation/README.md#7-parallel-execution-and-reproducibility).
 - Results never depend on the thread count: every point is independent, every reduction has a fixed
   order, and work units have a fixed shape.
 
@@ -85,7 +88,9 @@ The same rules as for the existing code; reviews check them.
   `int` is declared `double`, never `auto` (`auto ord = order;` turns `amj / ord` into integer
   division).
 - **Origins:** a ported routine names its Fortran origin in a short comment
-  (`// Fortran: SplitOperator.f90 Propagate`); every `.cpp` file starts with its responsibility.
+  (`// Fortran: SplitOperator.f90 Propagate`). Every `.cpp` file starts with a 1–3 line comment naming its
+  responsibility and its Fortran origin, or "C++ only"; a header documents each type and function it
+  declares, with its Fortran origin. A Python copy of C++ code names it in a `Shadows:` line of its docstring.
 - **Numbers:** `double` and `std::complex<double>` everywhere; no FMA, no fast-math in production
   (`-ffp-contract=off -fno-fast-math`). A refactor meant to keep the numbers must keep them bitwise
   (`tools/check_bitwise_refactor.sh`; CONTRIBUTING, "Numerically neutral changes and rounding").
@@ -111,14 +116,18 @@ Each step names the test or check that notices when it is forgotten.
 2. Its `SystemID` in `make_potential` and `potential_is_implemented` (`potential/potential_factory.cpp`)
    — if it is missing there, any input with it fails with "unknown system ID".
 3. Its data files, if any, in `potentials/` (tracked: the root `.gitignore` lets `potentials/` in although
-   it ignores `*.dat` elsewhere).
+   it ignores `*.dat` elsewhere). A Fortran reference run sees a data file only when `stage_inputs` copies it
+   into the run directory (`STAGED_DATA` in `tools/fortran_reference/reference_config.sh`), and the C++
+   regression tests find one only when `resolve_repository_paths` (`tests/reference_case_input.hpp`) makes its
+   input path absolute: without them the Fortran run or the test does not find the file.
 4. A Fortran reference case in `tests/reference/` (`tools/fortran_reference/`, with a `MANIFEST.tsv`;
    for gate 1c also a `pes_cuts.json`) — `ReferenceManifest.FilesMatch` fails on a case without its
    manifest. Then list the case in the `INSTANTIATE_TEST_SUITE_P` lists of
    `tests/test_regression_pes.cpp` (`RegressionPes`, and `RegressionPesCut` for the cuts) and in
-   `tools/fortran_reference/regenerate_all.sh`: nothing notices a case missing there, and a missing
-   reference file makes a regression test skip (green) unless the case is in
-   `required_reference_cases`. Name it in [validation.md](validation.md) (`Docs.Consistency` checks the
+   `tools/fortran_reference/regenerate_all.sh`: nothing notices a case missing there. A missing
+   reference file makes the case skip, and ctest's `RegressionPes` (one test for the whole program) fails on
+   that skip ([CONTRIBUTING](CONTRIBUTING.md#selecting-tests)); `required_reference_cases` makes the case
+   itself fail. Name it in [validation.md](validation.md) (`Docs.Consistency` checks the
    gate cases). A PES without a Fortran counterpart has no gate 1: say what replaces it.
 5. With `UseSymmetry` the PES self-check (`SymmetryTolerance`) runs at set-up; test the symmetry like
    the existing PESs (`tests/test_potential_symmetry.cpp`).
@@ -134,15 +143,37 @@ Each step names the test or check that notices when it is forgotten.
 2. Read it in `input/json_input.cpp` (optional keys keep existing inputs valid) and check it where the
    Fortran does (while reading, or in `input/validate.cpp`) — a violating row with the check's message in the
    `Checks/InputViolation` table of `tests/test_input.cpp`; an unknown key is an error, so a key
-   that is never read fails every input that uses it.
+   that is never read fails every input that uses it. Where the Fortran's checks live in the C++: ReadInput
+   in `input/json_input.cpp`, ValidateInput in `input/validate.cpp`, `Setup.f90` (on the grid, inside an
+   absorber) in `grids/spatial_grids.cpp`, `setupdvr.f90` and `transform.f90` in `grids/angular_grid.cpp`,
+   CoherentStateFunc (TolSp) in `propagation/initial_wave_packet.cpp`; the C++-only plot keys in
+   `input/validate_outputs.cpp`, a PES's own keys in its class in `potential/`.
 3. Document it in [input_schema.md](input_schema.md) — `Docs.Consistency` fails on an undocumented key.
-4. If a restart must not change it: add it to `restart_parameters` (`io/checkpoint.cpp`) —
-   `Restart.MismatchingInputIsAnError` shows the pattern.
+   It sees a key only in `input/json_input.cpp`, in the forms `in.read("Key", …)`, `in.contains("Key")`,
+   `InputError("Key", …)` or a `{"KeyA", "KeyB"}` list; a key read elsewhere is not checked.
+4. If a restart must not change it: add it to the list `restart_parameters` builds (`io/checkpoint.cpp`) —
+   `Restart.MismatchingInputIsAnError` shows the pattern. An optional feature appends its entries only when
+   it is on (`add_low_z_absorber`, `add_morph_identity`) and names the on/off case in
+   `parameter_list_mismatch`, so that the checkpoints of runs without it stay readable; an entry in
+   `fixed_restart_parameters` changes the list of every file.
 5. Add it to the wave-packet designer's key table (`tools/wave_packet_designer/program/json_input.py`)
    — `WavePacketDesigner.InputReading` fails otherwise — and port its checks there if the designer
    uses it (the `Shadows:` lines name the C++ files).
 6. If it switches an addition to the time loop: free when off — `TimeLoopCalls.*` count the backend
    calls (CONTRIBUTING, "Additions to the time loop").
+7. If it changes what the run computes: record it in `run_info.json` (`report/run_info_file.cpp`,
+   `tests/test_run_info.cpp`, [output_files.md](output_files.md#run-metadata)) and echo it in the printed
+   set-up (`report/sections.cpp`): nothing notices either missing.
+8. If it opens a code path: a case in `tools/check_bitwise_refactor.sh` (its header lists them); otherwise
+   later refactors of that path are checked by the gates only.
+
+### A change to an operator stage
+
+What a stage computes (operator decomposition, factor order, tables, reduction order) changes in both
+backends in the same commit, or in neither ([cuda.md](cuda.md#one-method-two-executions)); how it runs may
+differ. The changes, what to do with them and which test notices:
+[src/propagation/README.md](../src/propagation/README.md#10-changing-the-propagation); the kernel rules:
+[src/cuda/README.md](../src/cuda/README.md#5-before-you-change-a-kernel).
 
 ### A new large array
 
@@ -156,13 +187,38 @@ Each step names the test or check that notices when it is forgotten.
 3. Follow in the designer's copy (`tools/wave_packet_designer/program/memory_estimate.py`) and
    regenerate `expected_cases.json` — `MemoryEstimate.MatchesTheWavePacketDesignerCases` (and its
    `CudaBackend` twin) fail until it does.
+4. If the estimate of the thesis inputs changes, update the figures quoted from it (nothing checks them;
+   `git grep -n 'GiB' -- '*.md'`): the DZ GPU estimate in README "Inputs", [cuda.md](cuda.md#memory),
+   `inputs/thesis_fig5_3_dz/README.md`, `inputs/thesis_fig5_3_dz_plotting/README.md` and
+   `tools/wave_packet_designer/README.md`; the ER one in README, cuda.md and `inputs/thesis_fig5_3_er/README.md`.
 
 ### A new output file
 
-1. Write it in `report/` (numerical code returns the data).
+1. Write it in `report/` (numerical code returns the data; `Docs.Consistency` finds file names only in
+   `src/app`, `src/io` and `src/report`) in one of the existing forms: a TSV table that starts with `#` lines
+   naming the columns and units (`report/analysis_files.cpp`), numbers compared with the Fortran written with
+   `%.16e`; or, for arrays over time, a series directory (`io/series_writer.hpp`,
+   [output_files.md](output_files.md#series-directories-binary-plot-data)). No positional files without a header.
 2. Document it in [output_files.md](output_files.md) — `Docs.Consistency` checks the file list.
 3. If the plot tool reads it: its reader in `tools/plots/readers/` and the fixture runs
    (`PlotRuns.*`).
+
+### A new regression case
+
+1. A directory `tests/reference/<case>/` with the Fortran input `DVR.inp` (`Name : value;`; a key the
+   Fortran does not pre-register needs its type: `Name : REAL : value;`) and an `input.json` with the same
+   parameters: nothing compares the two, so check them key by key. Grids and packet:
+   [inputs/README.md](../inputs/README.md).
+2. The reference files from the scripts of `tools/fortran_reference/` (`run_setup_reference.sh <case>` for
+   gates 1 and 2, `run_propagation_reference.sh <case>` for gates 3 and 4, `run_pes_cut_reference.sh`,
+   `run_fine_analysis_reference.sh`); they write `MANIFEST.tsv`, without which `ReferenceManifest.FilesMatch`
+   fails. Add the same steps to `regenerate_all.sh`: nothing notices them missing.
+3. The tests: gates 1 and 2 as in step 4 of "A new potential energy surface"; gates 3 and 4 a
+   `run_gate("<case>", make_cpu_backend, References::required)` test in `tests/test_regression_propagation.cpp`,
+   its GPU twin in `tests/cuda/test_cuda_regression.cpp` and the measured gate-4 counts in `fort25_pins`
+   (`tests/regression_gate.hpp`): without them the gate fails with "no pinned gate-4 counts". Without
+   `References::required` a missing reference file makes the propagation test skip (green).
+4. The case in [validation.md](validation.md): `Docs.Consistency` fails on a case directory it does not name.
 
 ### Porting a Fortran routine
 
@@ -174,3 +230,17 @@ Each step names the test or check that notices when it is forgotten.
    default flags.
 4. Record any deviation in [fortran_deviations.md](fortran_deviations.md) with a test; a new gate
    or a looser tolerance needs a negative test that makes it fail.
+5. Check the defaults the routine relies on (`globaldata.f90`) and whether the Fortran applies a default even
+   when the key is given (absorber D1 was one); a test like `q >= start` on a grid point can fall on the other
+   side in the C++ ([the grid-point trap](../src/grids/README.md#33-the-grid-point-trap)); gfortran `-O3`
+   evaluates some exp/sin/cos/acos with libmvec, a few ulp from the scalar functions the C++ calls
+   ([fortran_deviations.md](fortran_deviations.md)).
+6. Update the feature's row in [port_status.md](port_status.md) and, for an upstream change since 5.19, its
+   row in [upstream_sync.md](upstream_sync.md): nothing checks either.
+
+### Changing code that a Python tool copies
+
+1. Find the copies: `git grep -n 'Shadows:.*<file name>' tools` (the wave-packet designer copies the input
+   checks, the grids, the gas phase and the memory estimate; the plot tool's `copies/` and `readers/` follow
+   the analysis and the writers of `io/` and `report/`).
+2. Change them in the same commit and run `ctest -R WavePacketDesigner` and `ctest -R '^(PlotRuns|Plots)\.'`.

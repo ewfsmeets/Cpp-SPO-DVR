@@ -131,9 +131,9 @@ combination is consistent (V_asy is the gas phase). `cu111_dailight_small` witho
 ## The C++ behaviour
 
 - The same as the Fortran: `switch_to_gas_phase` blends towards the PES at `z_asymptotic_unswitched`
-  (`src/potential/potential_grid.cpp` line 37), `compute_asymptotic_potential` evaluates V_asy at `z_asymptotic`
-  = ZmaxSwitch (line 141). It keeps the Fortran's behaviour until upstream fixes it (the project's decision,
-  2026-11-25): gates 1–4 compare the two codes on the eleven reference cases that use `UseSwitching`, so the fix goes
+  (`src/potential/potential_grid.cpp` line 39), `compute_asymptotic_potential` evaluates V_asy at `z_asymptotic`
+  = ZmaxSwitch (line 151). It keeps the Fortran's behaviour until upstream fixes it (the project's decision,
+  2026-11-25): gates 1–4 compare the two codes on the fifteen reference cases that use `UseSwitching`, so the fix goes
   into both codes at once and those references are regenerated from the fixed upstream version.
 - Without `ZmaxSwitch` the C++ differs: `build_config` sets `z_asymptotic` to `z_max_switch`, whose default is 8.0
   (`src/input/process.cpp`, `src/input/config.hpp`), so the case above runs (exit code 0, "Z asymptotic 8.000000 bohr")

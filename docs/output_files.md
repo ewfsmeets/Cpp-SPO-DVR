@@ -27,8 +27,10 @@ gnuplot: `set datafile separator "\t"; plot "scattering_summary.tsv" using "E_co
 | `probabilities_diffraction.tsv` | energy, (v, j, mJ) and diffraction order | `E_coll`, `v`, `j`, `mJ`, `order`, `P` (summed over the (n, m) of that order). Written if `writeRDProbs` |
 
 Closed channels (energetically inaccessible at that energy) are omitted from `s_matrix.tsv`;
-in the summed tables they contribute 0. The diffraction order depends on the surface point group
-(|n| + |m| for C2v and C4v).
+in the summed tables they contribute 0. The diffraction order is the number of reciprocal-lattice steps from (0, 0)
+to (n, m): |n| + |m| on square and rectangular cells (C2v, C4v); on a 60° cell a step along b₁ + b₂ counts as
+one, so n·m > 0 gives max(|n|, |m|)
+([src/symmetry/README.md §8](../src/symmetry/README.md#8-the-lattice-beyond-symmetry-reciprocal-metric-and-diffraction-order)).
 
 `P_reaction` is not measured but derived: 1 − P_scattered. A run that ends before the scattered
 packet has passed the analysis lines therefore reports P_reaction close to 1 at the energies whose
@@ -333,11 +335,14 @@ Native files are in host byte order (little-endian on x86-64). Both start with a
 lacked the number of phi points), the
 SystemID (`uint64` length + characters) and the list of restart parameters (`uint64` count, then
 name and `double` value per entry). A restart compares this list with its own input (the SystemID
-without regard to case). A
+without regard to case). A low-Z absorber that is on appends its `Start`, `End` and `Factor (effective)`
+(`ZOptLow…`, then `ZSpOptLow…`). A
 `CRPDistrtSurface` run appends its SCM identity: `PosFileSlabNum`, `SCMCutoff`, `EnableSurfExpan`
 (0 or 1), `PosFilepath (a_T)`, `PosFilepath (atoms used)`, `PosFilepath (rms displacement)`,
 `PosFilepath (layer 1 mean shift x)` (and `y`, `z`), `PosFilepath (highest atom)` and
-`SCMParFilepath (layer L, Pk)` for L = 1, 2 and k = 1 … 18; the files of other PESs keep their list.
+`SCMParFilepath (layer L, Pk)` for L = 1, 2 and k = 1 … 18. A run with `PESMorphing` appends `PESMorphingMode`
+(0 Fortran, 1 Corrected), `PESMorphing (terms)` and `PESMorphing term k <field>` for the ten fields of every term.
+Files without these keep their list.
 
 `checkpoint.bin` (written to `checkpoint.bin.tmp`, then renamed):
 | Field | Type |

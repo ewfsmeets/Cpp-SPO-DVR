@@ -79,7 +79,7 @@ fixed the specular analysis line at 18.75 a₀, behind the packet. With this inp
   threshold) R grows towards 1 whatever the choice, but those waves move slowly and barely return
   within `tEnd`.
 
-## Cost (this machine)
+## Cost (AMD Ryzen 7 5800X, 8 threads; RTX 4070 Ti, 12 GB)
 
 6.0 GiB wave function, 1.3 GiB exp(−iV dt) table (`UseSymmetry`, C6v: 19 of 144 (x, y) points).
 CPU (8 threads): 7.3 GiB during the propagation. GPU (`--device cuda`): 8.8 GiB estimated plus the

@@ -22,10 +22,11 @@ dtAna not a whole multiple of dtStep (analysis D5, open in the Fortran), and thr
 **Status (2026-11-25):** upstream fixed these checks in r1714–r1719 (flux Q1 in r1714, absorber D1 in r1718,
 analysis D1 in r1715–r1719, flux Q2 in r1719; low-Z D2 leaves the absorber off since r1717 instead of producing
 NaN), and the C++ follows the fixed checks. The reference of the port is r1727 since 2026-11-23, so it has them.
-Analysis D4 and D5 are still open in the Fortran (r1727 included); the C++ rejects those inputs. Each section
-starts with its status. The demonstrations of the fixed checks show the Fortran before those fixes (5.19 and r1713);
-those of analysis D4 ran 5.19 and r1727, that of analysis D5 r1727. Input Q1–Q3 (2026-11-25) are open in r1727 and
-not yet reported upstream; their demonstrations ran r1727 and the C++ at git `48e5bdd`.
+Low-Z D1, D3 and D4 and analysis D4 and D5 are still open in the Fortran (r1727 included); the C++ rejects those
+inputs (low-Z D4: it prints each absorber's own values). Each section starts with its status. The demonstrations
+of the fixed checks show the Fortran before those fixes (5.19 and r1713); those of analysis D4 ran 5.19 and
+r1727, that of analysis D5 r1727. Input Q1–Q3 (2026-11-25) are open in r1727 and not yet reported upstream;
+their demonstrations ran r1727 and the C++ at git `48e5bdd`.
 
 ## The demonstration runs
 

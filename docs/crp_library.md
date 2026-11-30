@@ -120,7 +120,7 @@ any orientation), and the molecular cuts should cover the r and Z grid of the dy
 On the dynamics grid the PES is evaluated tens of millions of times (microseconds each; timings in
 [performance.md](performance.md) "CRP library").
 
-- Use `UseSymmetry` (with `nPhisOptimal`): the PES is then evaluated only at the symmetry-unique
+- **Symmetry** (S1). Use `UseSymmetry` (with `nPhisOptimal`): the PES is then evaluated only at the symmetry-unique
   (x, y) points, 4 to 8 times fewer on a 12 × 12 grid. The Fortran switches the symmetry off for
   C3v and C4v. The interpolation is symmetric to rounding (the symmetric images run through
   different fold and Fourier arithmetic): on the synthetic data sets the gathered potential equals
@@ -168,23 +168,15 @@ the tests compare with them switched off, `tools/benchmark/crp_timing.cpp` times
   to the site functions (the Fortran recomputes them in each); the same expressions, so the same
   values (tested).
 
-One thread, per QD-wrapper evaluation (`spodvr_crp_timing`, synthetic data sets; every V bitwise
-equal; 2026-11-09):
-
-| Data set | plain | S2 | S3 | S4 | all |
-|---|---|---|---|---|---|
-| C6v | 2.41 µs | 2.33 | 1.97 | 1.94 | 1.42 (1.7×) |
-| C3v | 4.46 µs | 3.05 | 3.52 | 3.65 | 1.77 (2.5×) |
-| C4v | 1.97 µs | 1.79 | 1.47 | 1.54 | 1.03 (1.9×) |
-
-With 8 threads on a 12 × 12 grid the potential of the C3v set took 38.6 s in the Fortran (5.19), 11.6 s
-here, 2.5 s with `UseSymmetry` (2026-11-09) ([performance.md](performance.md) "CRP library").
+The speed-ups measured, per evaluation for each of S2–S4 (one thread) and for a whole potential with 8 threads,
+the Fortran against the C++ with and without `UseSymmetry`:
+[performance.md](performance.md#crp-library-systemid-crplibrary-2026-11-09) (2026-11-09).
 
 ## Testing without a real data set
 
 The library tests need no real data set (the one in the repository is checked separately, see
-"The real data set" below). The tests (`tests/crplib/`, see its README; the reader of the text
-files is tested in `tests/fortran_text/`, CTest prefix `FortranText.`) use:
+"The real data set" below). The tests (`tests/crplib/`, see its [README](../tests/crplib/README.md); the reader
+of the text files is tested in `tests/fortran_text/`, CTest prefix `FortranText.`) use:
 
 - Properties that need no data: splines reproduce cubics, the Fourier tables invert their site
   bases, every site function returns its cut values at the cut orientations, homonuclear and
@@ -265,8 +257,9 @@ references 5.24 r1713 and r1727 give bitwise the same driver outputs and potenti
   PES, QD wrapper, gas phase and CAMBCORD within CRP D4 (≤ 1.9e-14 Hartree); with libmvec's cos the
   molecule PES is bitwise equal too.
 - **Against the Fortran program** (gates 1/2, `tests/reference/crp_cu111_srp48_small`, the upstream
-  input on coarse grids with VMax imposed): V_asy 7.7e-16, 6D 1.5e-13 of max(|V|, 1 eV) with and
-  without `UseSymmetry` (CRP D4; 1.5e-14 with libmvec's cos), rovibrational states pass.
+  input on coarse grids with VMax imposed): V_asy, the 6D potential (with and without `UseSymmetry`; the case
+  allows 3e-13 because of CRP D4) and the rovibrational states pass; the margins:
+  [validation.md](validation.md#gates).
 - **On the upstream production grid** (C++, potential only, `UseSymmetry` + `nPhisOptimal`;
   nX = nY = 20, JMax 18, MJMax 12): 77 of 400 (x, y) points computed, self-check 9.2e-14 eV,
   40 of 64 r points beyond Rmax = 2.3 Å (clamped), no (Z, r) point without data; 82 s on 4

@@ -111,7 +111,9 @@ Measured 2026-11-26: the 97 Python tests 460 s with `-j 8` (their single times a
 
 ### What is tested
 
-- unit tests, one program per module (`tests/test_<module>.cpp`);
+- unit tests, one program per module (`tests/test_<module>.cpp`; a new file is found by a glob in
+  `tests/CMakeLists.txt` and needs no CMake line, unlike a new source in `src/`, which goes into the source list
+  of its library in `CMakeLists.txt`, mostly `spodvr_core`);
 - regression tests against the original Fortran code (`tests/test_regression_*.cpp`, test names
   `Regression…`/`Gate…`): potential, gas-phase states, propagation (norms and averages), on-the-fly
   analysis (probabilities, BK coefficients) and fine analysis. The Fortran reference output is
@@ -178,10 +180,10 @@ The regular expression selects the names that end in `Long` (or whose suite does
 ### Skipped regression tests and reference data
 
 - A regression test skips (it does not fail) when its Fortran reference file is missing; the tests
-  of the SCM cases `scm_cu111_srp48_small*`, of `cu111_dailight_oblique` and of the fine-analysis variants
-  (gate 5) fail instead, and so do the PES gates, which ctest runs as one test that fails on a skip
-  ([Suites run as one test](#selecting-tests)). A missing optional
-  file (the BK file, the restart output) only drops that comparison.
+  of the SCM cases `scm_cu111_srp48_small*`, of `cu111_dailight_oblique`, of `cu111_dailight_morph_short` and of
+  the fine-analysis variants (gate 5) fail instead, and so do the PES gates, which ctest runs as one test that
+  fails on a skip ([Suites run as one test](#selecting-tests)). A missing optional file (the BK file, the restart
+  output) only drops that comparison.
 - The scripts in `tools/fortran_reference/` regenerate the files; they need a Fortran reference
   install ([tools/fortran_reference/README.md](../tools/fortran_reference/README.md); how to get the
   Fortran code: [there](../tools/fortran_reference/README.md#getting-the-fortran-code)). Running the
@@ -225,7 +227,10 @@ against it); it also lists numbers repeated across docs (report-only). ctest run
   data, CRP and SCM set-ups)
   and compares every output file byte by byte, the printed output without paths, thread counts and
   timings, and `run_info.json` without the git commit and paths; `--cuda` repeats the propagating
-  cases on the GPU. Its header lists the cases.
+  cases on the GPU. Its header lists the cases. Not run by any of them (2026-11-30): oblique incidence
+  (`EParallel` > 0: the momentum shift of T_xy), the low-Z absorbers, `PESMorphing`, `EnergyResolvedSites`,
+  `NormBudget` and `FrameExtras`. A refactor of those paths needs a direct old-vs-new comparison, or a new case in
+  the script.
 - For changes that may alter rounding: `tools/compare_propagation.sh [base-ref] [tolerance]` (its
   comparison, `tools/compare/compare_averages.py`, is tested by `ctest -R ComparePropagation`).
 - Both build through `tools/scratch_build.sh`; to configure without network access, set
@@ -280,7 +285,7 @@ scripts, not by ctest.
 
 | Path | Content |
 |---|---|
-| `src/` | the program: `input/`, `grids/`, `potential/` (with `scm/`, the SCM correction), `symmetry/`, `gasphase/`, `propagation/`, `frames/` (the reductions of ψ for `dtFrames` and `FrameExtras`), `analysis/`, `io/`, `fft/`, `linalg/`, `core/`, `report/`, `app/`, `cuda/` (optional GPU backend), `crplib/` (the CRP library port), `fortran_text/` (the Fortran list-directed reader shared by `crplib/` and the SCM code) |
+| `src/` | the program, one directory per module: the [module map](developer_guide.md#module-map) lists each with its contents, its Fortran origin and its own guide |
 | `tests/` | unit tests (one file per module) and regression tests against Fortran reference output (`tests/reference/`, `tests/crplib/reference/`, `tests/scm/reference/`) |
 | `tools/` | Fortran reference scripts, benchmark and comparison tools, the docs consistency checker, the wave-packet designer (`wave_packet_designer/`, Python), the plots of a run (`plots/`, Python) |
 | `docs/` | the documentation (the [README's table](../README.md#documentation)), including the production-grid validation record (`validation_thesis_fig5_3_dz/`) |

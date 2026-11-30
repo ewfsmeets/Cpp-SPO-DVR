@@ -5,7 +5,10 @@ its Fortran routine. The theory is that of M. F. Somers, *Six-Dimensional Quantu
 Dissociative Chemisorption of Hydrogen on Metal Surfaces*, PhD thesis, Leiden University (2004) (README,
 "How to cite"); equation numbers below refer to its chapter 2. How the code is organised:
 [developer_guide.md](developer_guide.md). Where the C++ deliberately differs from the Fortran:
-[fortran_deviations.md](fortran_deviations.md).
+[fortran_deviations.md](fortran_deviations.md). Each part in depth, with the code and the reasons:
+[grids](../src/grids/README.md), [potentials](../src/potential/README.md),
+[surface symmetry](../src/symmetry/README.md), [gas phase](../src/gasphase/README.md),
+[propagation](../src/propagation/README.md) (on the GPU: [src/cuda](../src/cuda/README.md)).
 
 ## Coordinates and units
 
@@ -112,7 +115,7 @@ The Z ends of both grids and the large-r end carry quadratic negative imaginary 
 (thesis (2.46)), applied as exp(−V_opt dt) factors in the V block (on the specular grid in its V part,
 after its T). Their strengths follow from a target energy and the absorber length through the table
 of Vibók and Balint-Kurti (`optical_potential_strength`, `input/wave_packet_params.cpp`; Fortran:
-`MyFunctions.f90`). Since 5.24 there are optional absorbers at the low-Z end (`ZOptLow*`,
+`MyFunctions.f90`). Since 5.23 there are optional absorbers at the low-Z end (`ZOptLow*`,
 `ZSpOptLow*`). How to choose them, and the error they leave: [inputs/README.md](../inputs/README.md),
 sections 7 and 8.
 
@@ -158,7 +161,9 @@ from the initial channel energy), kept within the 95 % energy range of the packe
 interpolated to the `NrOfEs` analysis energies (`analysis/fine_analysis.hpp`; Fortran:
 `AsympInfo.f90`, `Analyzor.f90`). The on-the-fly analysis instead sums at the exact analysis energies
 (above). The Fortran's interpolation has errors that the C++ fixes:
-[fortran_bugs/fine_analysis.md](fortran_bugs/fine_analysis.md).
+[fortran_bugs/fine_analysis.md](fortran_bugs/fine_analysis.md). The agreement of the two checks the step from
+time to energy and the cut-off of the series, not the propagation; the plot tool's `fine_analysis` figure
+compares them ([analysis gallery](analysis_gallery.md#on-the-fly-and-fine-analysis)).
 
 ## Gas phase
 

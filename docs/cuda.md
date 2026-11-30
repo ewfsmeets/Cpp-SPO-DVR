@@ -45,8 +45,9 @@ OMP_NUM_THREADS=8 ctest --test-dir build-cuda -R Cuda --output-on-failure
   - nvcc compiles it to LTO-IR (`-gencode arch=compute_75,code=lto_75 -dc -fatbin`; compute_75 IR
     runs on every GPU from sm_75 on);
   - `cmake/embed_binary.cmake` turns that into a byte array (`build-*/generated/`);
-  - `src/cuda/fft_callbacks.cpp` hands the array to cuFFT, which links it into its FFT kernel when
-    the plan is made (`cufftXtSetJITCallback`).
+  - `src/cuda/fft_callbacks.cpp` exposes the array (`exp_potential_callback_fatbin`), and `DeviceFftPlan`
+    (`src/cuda/cuda_fft.cpp`) hands it to cuFFT, which links it into its FFT kernel when the plan is made
+    (`cufftXtSetJITCallback`).
 
   At run time cuFFT needs `libnvJitLink` and `libnvrtc` of its own CUDA release on the library
   path; both are part of the toolkit. Without them the GPU run stops with an error that names

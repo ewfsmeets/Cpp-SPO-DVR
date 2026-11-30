@@ -1,5 +1,10 @@
 # SCM in SPO-DVR 5.24: questions from the C++ port
 
+**Status:** written for the authors of the SCM on 2026-11-18, against SPO-DVR 5.24 (svn r1713), and kept as
+written: its numbers are of that date. The current reference, svn r1727 (git `3d00331`), has the same SCM and CRP
+sources (`DistortedSurfacePES.dir`, `CRPlibrary.dir` unchanged since `dce0ecc`). How to use SCM in this program,
+with current numbers: [scm.md](scm.md).
+
 This page collects questions about the static corrugation model (SCM) in SPO-DVR 5.24 (svn r1713,
 git mirror `dce0ecc`; SystemID `CRPDistrtSurface`). They came up while porting it to the C++
 rewrite of SPO-DVR in this repository. The port reproduces the Fortran: ΔV is bitwise equal, V
