@@ -17,7 +17,7 @@ One line per item and figure: status, script, verdict. Tiers from the task (A mu
 | 8 rotation channels | A | done | `setup_items.py` | identical |
 | 9 rotation-diffraction channels | A | done | `setup_items.py` | identical labels of all 9504 states; channel energies rounding (max 1.3e-14 rel.) |
 | 10 optical potentials | A | done | `setup_items.py` | printed |
-| 11 initial wave packet | A | done | `setup_items.py`, `item11_psi_k.py` | printed/identical/rounding; \|ψ(k)\| tails explained (reproduced: Fortran α, k_Z quad-precision site + 1e-10 cancellation) |
+| 11 initial wave packet | A | done | `setup_items.py`, `item11_psi_k.py` | printed/identical/rounding; \|ψ(k)\| tails explained (reproduced: the fast-math build's α, k_Z (11 and 3 ulp) + 1e-10 cancellation) |
 | 12 analysis set-up | A | done | `setup_items.py` | identical/printed; energy grid 111/111 within half unit |
 | 13a averages | A | done | `item13_propagation.py` | printed: 144/144 (CPU and GPU; 36 times × 4 columns), worst 0.95 half unit; GPU↔CPU norm 5.0e-12 rel., ⟨Z⟩ 5.6e-14, ⟨r⟩ 1.9e-14, rest norm 1.1e-13 abs (rounding) |
 | 13b analysis line fixing | A | done | `item13_propagation.py` | identical: Z = 15, record 111 (t = 2220 a.u.) in all three; jump 1e-19 → 4.4e-4 pins the Fortran step |

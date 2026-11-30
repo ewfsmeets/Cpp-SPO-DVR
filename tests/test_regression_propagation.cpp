@@ -1,9 +1,9 @@
 // Regression gates 3 and 4 (docs/validation.md): the propagation and the on-the-fly analysis of the cases in
 // tests/reference/ against the Fortran output of the same case (fortran_stdout.txt, fortran_averages.out,
-// fortran_fort25.txt and, if present, fortran_fort21.bin, written by
-// tools/fortran_reference/run_propagation_reference.sh).
-// A case skips while its stdout or averages file is missing, unless its test passes References::required (then a
-// missing file fails); a missing fortran_fort25.txt always fails. The *Long tests run only with SPODVR_LONG_TESTS=1:
+// fortran_fort25.txt and fortran_fort21.bin, written by tools/fortran_reference/run_propagation_reference.sh).
+// A case skips while its stdout or averages file is missing and compares no BK coefficients without fort21, unless
+// its test passes References::required (then each of the four missing fails); a case that runs fails without
+// fortran_fort25.txt. The *Long tests run only with SPODVR_LONG_TESTS=1:
 // the full 7000-step cases (hardwall_small, cu111_dailight_small) and the negative tests of the low-Z and the SCM
 // case. RegressionHarness: the data-file paths of a case's input (reference_case_input.hpp).
 #include <cstdlib>

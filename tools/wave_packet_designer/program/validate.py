@@ -143,9 +143,9 @@ def check_propagation_and_analysis(p: InputParameters, z_asymptotic: float, chec
     # analysis D4 (as validate.cpp, with the ratios themselves), only where the C++ gets that far: it stops at the
     # first error, so after "dtAna < dtStep." it never reports the band below dtStep. An infinite ratio (dtAna near
     # the largest double) passes D4 and D5 in the C++ and stops at the propagation-time check, or with nStep 0 at the
-    # int bound (where nStep dtStep < 1e-12 that check passes and the C++ stops at the nStep check instead; the
-    # designer then reports the int bound). math.floor(inf) raises, so the checks that truncate the ratio get none here; the int bound reads
-    # dt_ratio, also when infinite.
+    # int bound. Where nStep > 0 but nStep dtStep < 1e-12 that check passes and the C++ stops at the nStep check;
+    # the designer then reports the int bound. math.floor(inf) raises, so the checks that truncate the ratio get none
+    # here; the int bound reads dt_ratio, also when infinite.
     dt_ratio = (
         p.dt_analysis / p.time_step
         if not rle(p.time_step, 0.0) and not rle(p.dt_analysis, 0.0) and not rlt(p.dt_analysis, p.time_step)

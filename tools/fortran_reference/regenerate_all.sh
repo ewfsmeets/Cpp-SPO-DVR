@@ -18,7 +18,7 @@
 # Usage: tools/fortran_reference/regenerate_all.sh   (no arguments)
 # Environment: SPODVR_FORTRAN_REF_DIR, SPODVR_FORTRAN_ALLOW_RUNTIME_DRIFT (reference_config.sh);
 # TMPDIR (where the scratch directory is made).
-# Run time: about 47 min on 4 threads (the measurements per step: tools/fortran_reference/README.md
+# Run time: about 47 min on 4 threads (a sum of the measurements per step: tools/fortran_reference/README.md
 # "Regenerating all references").
 # Docs: tools/fortran_reference/README.md.
 set -euo pipefail

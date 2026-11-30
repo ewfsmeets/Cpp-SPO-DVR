@@ -407,9 +407,11 @@ decisive part is the first. For 14 of the S components the analysis itself diffe
 boundary. They lie within a first-order bound of the analysis difference (the initial-state energy
 differs by 1.2e-15 hartree between Jacobi and LAPACK), but that bound is loose, and a correction
 for the Fortran's set-up scalars did not reduce their number, so this explanation is weak
-([appendix](appendix.md#analysis-side-s-matrix-differences)). Item 11: the |ψ(k)| tails come from
-the 11 and 3 ulp of α and k<sub>Z</sub> of the fast-math build (it divides by the eV factor as a
-multiplication by its reciprocal; the Fortran computes them in plain double), reproduced exactly. Details: [stages.md](stages.md).
+([appendix](appendix.md#analysis-side-s-matrix-differences)). Item 11: the difference of the |ψ(k)|
+tails (1.7e-15) comes from the 11 and 3 ulp of α and k<sub>Z</sub> of the fast-math build (it divides by the
+eV factor as a multiplication by its reciprocal; the Fortran computes them in plain double; the strict GPU run
+prints the Fortran's values bitwise): with the Fortran's α and k<sub>Z</sub> the C++ formula gives the Fortran's
+values within their half printed unit. Details: [stages.md](stages.md).
 
 ## What ran
 
@@ -538,7 +540,7 @@ was not part of this validation (docs/performance.md, docs/cuda.md have controll
   potential on the symmetry-reduced grid against the Fortran's full potential), ProjOp ≠ 2 (not
   ported).
 - **Deviations active in this run** (docs/fortran_deviations.md): the quad-precision sites (grids,
-  momenta, kinetic energies, CAP profiles, α and k<sub>Z</sub>, analysis energies), libmvec in the θ grid
+  momenta, kinetic energies, CAP profiles, analysis energies), libmvec in the θ grid
   and the Legendre and potential exponentials, oneMKL/cuFFT vs FFTW, LAPACK vs Jacobi for the
   gas-phase states, different symmetry representatives for V. Kept in both codes: the replacement of
   the initial channel's BK coefficient by the specular projection, phase 0 when Re S = 0, and the

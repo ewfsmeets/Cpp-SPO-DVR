@@ -1,4 +1,4 @@
-"""Tests of refdata.py compare with expected/r1713.tsv (ctest FortranReference.Compare*), of the
+"""Tests of refdata.py compare with expected/r1713.tsv and r1727.tsv (ctest FortranReference.Compare*), of the
 copies of refdata.py's lists (ctest FortranReference.ReferenceListsAgree), of the help of manifest
 record (ctest FortranReference.ManifestRecordHelpNamesThePrograms) and of the reading of printed numbers
 (ctest FortranReference.ThreeDigitExponent).

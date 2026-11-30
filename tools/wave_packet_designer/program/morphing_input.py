@@ -1,5 +1,5 @@
 """The checks and warnings of the PES morphing terms (PESMorphing), in the order of the C++: the error messages
-are the C++'s, the warnings shorter.
+are the C++'s; the warnings for cons and for an odd J are shorter.
 
 Shadows: src/input/morphing_input.cpp (validate_morphing, check_one_term, morphing_warnings)
 

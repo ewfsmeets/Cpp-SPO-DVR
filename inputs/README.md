@@ -307,8 +307,8 @@ wall a rest norm of 1.5e-5 gave errors in P up to 6.5e-3, and with the line fixe
 3. At the end: the norm not yet analysed, and a second run with a longer `tEnd` (section 8).
 4. The basis and the other grids: the plot tool's verdict (`spodvr_plot.py verdict RUN`,
    [tools/plots](../tools/plots/README.md#the-verdict)) reports flux in j′ = JMax or in the outermost analysed
-   diffraction channels, gas-phase states at the ends of the r grid and, with `dtFrames`, the packet at a grid or
-   momentum-grid edge. JMax, MJMax, nX, nY and the r grid are converged only by a run with larger values,
+   diffraction channels, gas-phase states at the ends of the r grid and, with `dtFrames`, the packet at a grid edge (at a
+   momentum-grid edge with `FrameExtras` `momentum` or `diffraction`). JMax, MJMax, nX, nY and the r grid are converged only by a run with larger values,
    `dtStep` by one with a smaller step (section 4).
 
 ## 11. CRP data sets (`SystemID` `CRPlibrary`)

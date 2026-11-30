@@ -23,7 +23,7 @@ namespace spodvr {
 // absorber table and the PES morphing.
 void print_input_summary(std::ostream& out, const Style& style, const Config& config);
 // The GRIDS section: spatial and momentum grids, analysis and absorber indices, the angular grid with its theta
-// nodes and weights.
+// nodes and weights, and the warnings for absorber ends the two codes put on different sides of a grid point.
 void print_grids(std::ostream& out, const Style& style, const Config& config, const SpatialGrids& grids,
                  const AngularGrid& angular);
 // The surface symmetry used for the potential (UseSymmetry): point group, usable and dropped

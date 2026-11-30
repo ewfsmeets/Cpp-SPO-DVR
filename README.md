@@ -422,8 +422,8 @@ Start it with a *different* `--output-dir`.
 - The S matrix of the restarted run covers the whole propagation; a split run gives bitwise the
   same results as one long run.
 - The checkpoint is written once, at `tEnd`: a run stopped earlier (a batch system's time limit, a crash)
-  cannot be continued. For a calculation longer than one job may run, give each segment an `nStep` that
-  fits the limit and continue it with a restart.
+  cannot be continued. For a calculation longer than one job may run, give each segment an `nStep` (and the matching
+  `tEnd` = tStart + nStep·dtStep) that fits the limit and continue it with a restart.
 - **Fortran restart files:** read them with `"RestartFormat": "fortran"` (fort.8/fort.9 and
   fort.22/fort.21) and write them with `"CheckpointFormat": "fortran"` or `"both"`
   ([keys](docs/input_schema.md#checkpoint--restart-keys-c-only)).

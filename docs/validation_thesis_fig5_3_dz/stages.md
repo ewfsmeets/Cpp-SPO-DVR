@@ -113,7 +113,8 @@ grid is always independent of mJ<sub>in</sub>).
 
 <!-- END table:item01_echo -->
 
-`python3 -B scripts/setup_items.py` (rows of item 1 in the [label map](appendix.md#label-map)).
+`python3 -B docs/validation_thesis_fig5_3_dz/scripts/setup_items.py`, from the repository root
+(rows of item 1 in the [label map](appendix.md#label-map)).
 
 </details>
 

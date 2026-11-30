@@ -235,7 +235,8 @@ directories of all runs stay in one new `mktemp -d` directory, printed at the st
 run took 2378 s with the r1727 install on 4 threads (2026-11-23), before cu111_dailight_oblique (2 s
 setup, 114 s propagation, under 1 s fine analysis; 2026-11-24) and the PES morphing cases
 cu111_dailight_morph_small, _oblique, _hetero (9, 5, 11 s setup) and cu111_dailight_morph_short (324 s
-propagation; 2026-11-30) were added: about 47 min with them. With the r1713 install it took 2381–2538 s
+propagation; 2026-11-30) were added: about 47 min with them (the sum of these timings, not a
+timed run). With the r1713 install it took 2381–2538 s
 (2026-11-12) before cu111_dailight_short_lowz (158 s) was added. The
 longest case, cu111_dailight_small with 7000 steps, took 1570 s when run alone (measured
 2026-11-11).

@@ -11,7 +11,8 @@ The GPU backend has its own guide: [src/cuda/README.md](../src/cuda/README.md); 
 One line per directory of `src/`, with the Fortran files it replaces. Every `.cpp` file starts with a
 comment naming its responsibility and, where there is one, its Fortran origin. A directory name links to
 its own guide where it has one: the physics and the code of that part and its differences from the Fortran;
-all but `crplib/` close with a section on changing that code. Read it before changing the code.
+all but `crplib/` have a section on changing that code (in `cuda/` §5, before its appendices). Read it before
+changing the code.
 
 | Directory | What it holds | Fortran |
 |---|---|---|
@@ -89,7 +90,7 @@ The same rules as for the existing code; reviews check them.
   division).
 - **Origins:** a ported routine names its Fortran origin in a short comment
   (`// Fortran: SplitOperator.f90 Propagate`). Every `.cpp` file starts with a 1–3 line comment naming its
-  responsibility and its Fortran origin, or "C++ only"; a header documents each type and function it
+  responsibility and, where there is one, its Fortran origin; a header documents each type and function it
   declares, with its Fortran origin. A Python copy of C++ code names it in a `Shadows:` line of its docstring.
 - **Numbers:** `double` and `std::complex<double>` everywhere; no FMA, no fast-math in production
   (`-ffp-contract=off -fno-fast-math`). A refactor meant to keep the numbers must keep them bitwise
@@ -119,14 +120,16 @@ Each step names the test or check that notices when it is forgotten.
    it ignores `*.dat` elsewhere). A Fortran reference run sees a data file only when `stage_inputs` copies it
    into the run directory (`STAGED_DATA` in `tools/fortran_reference/reference_config.sh`), and the C++
    regression tests find one only when `resolve_repository_paths` (`tests/reference_case_input.hpp`) makes its
-   input path absolute: without them the Fortran run or the test does not find the file.
+   input path absolute: without them the Fortran run or the test does not find the file. Both handle the data
+   files that an input key names; a PES module that opens fixed file names (most unported ones) needs the file
+   copied into the run directory, as the Fortran's job scripts do (upstream `job.dir`, `POTSYSTEMDIR`).
 4. A Fortran reference case in `tests/reference/` (`tools/fortran_reference/`, with a `MANIFEST.tsv`;
    for gate 1c also a `pes_cuts.json`) — `ReferenceManifest.FilesMatch` fails on a case without its
    manifest. Then list the case in the `INSTANTIATE_TEST_SUITE_P` lists of
    `tests/test_regression_pes.cpp` (`RegressionPes`, and `RegressionPesCut` for the cuts) and in
    `tools/fortran_reference/regenerate_all.sh`: nothing notices a case missing there. A missing
-   reference file makes the case skip, and ctest's `RegressionPes` (one test for the whole program) fails on
-   that skip ([CONTRIBUTING](CONTRIBUTING.md#selecting-tests)); `required_reference_cases` makes the case
+   reference file makes the case skip, and ctest's `RegressionPes` (one test for the program's PES gates) fails
+   on that skip ([CONTRIBUTING](CONTRIBUTING.md#selecting-tests)); `required_reference_cases` makes the case
    itself fail. Name it in [validation.md](validation.md) (`Docs.Consistency` checks the
    gate cases). A PES without a Fortran counterpart has no gate 1: say what replaces it.
 5. With `UseSymmetry` the PES self-check (`SymmetryTolerance`) runs at set-up; test the symmetry like
@@ -146,7 +149,8 @@ Each step names the test or check that notices when it is forgotten.
    that is never read fails every input that uses it. Where the Fortran's checks live in the C++: ReadInput
    in `input/json_input.cpp`, ValidateInput in `input/validate.cpp`, `Setup.f90` (on the grid, inside an
    absorber) in `grids/spatial_grids.cpp`, `setupdvr.f90` and `transform.f90` in `grids/angular_grid.cpp`,
-   CoherentStateFunc (TolSp) in `propagation/initial_wave_packet.cpp`; the C++-only plot keys in
+   CoherentStateFunc (TolSp) in `propagation/initial_wave_packet.cpp`, MorphPotential's in
+   `input/morphing_input.cpp`; the C++-only plot keys in
    `input/validate_outputs.cpp`, a PES's own keys in its class in `potential/`.
 3. Document it in [input_schema.md](input_schema.md) — `Docs.Consistency` fails on an undocumented key.
    It sees a key only in `input/json_input.cpp`, in the forms `in.read("Key", …)`, `in.contains("Key")`,
@@ -188,15 +192,15 @@ differ. The changes, what to do with them and which test notices:
    regenerate `expected_cases.json` — `MemoryEstimate.MatchesTheWavePacketDesignerCases` (and its
    `CudaBackend` twin) fail until it does.
 4. If the estimate of the thesis inputs changes, update the figures quoted from it (nothing checks them;
-   `git grep -n 'GiB' -- '*.md'`): the DZ GPU estimate in README "Inputs", [cuda.md](cuda.md#memory),
+   `git grep -n 'GiB' -- '*.md'`): the DZ CPU and GPU estimates in README "Inputs", [cuda.md](cuda.md#memory),
    `inputs/thesis_fig5_3_dz/README.md`, `inputs/thesis_fig5_3_dz_plotting/README.md` and
-   `tools/wave_packet_designer/README.md`; the ER one in README, cuda.md and `inputs/thesis_fig5_3_er/README.md`.
+   `tools/wave_packet_designer/README.md`; the ER ones in README, cuda.md and `inputs/thesis_fig5_3_er/README.md`.
 
 ### A new output file
 
 1. Write it in `report/` (numerical code returns the data; `Docs.Consistency` finds file names only in
    `src/app`, `src/io` and `src/report`) in one of the existing forms: a TSV table that starts with `#` lines
-   naming the columns and units (`report/analysis_files.cpp`), numbers compared with the Fortran written with
+   explaining the columns and units, then a header line naming them (`report/analysis_files.cpp`), numbers compared with the Fortran written with
    `%.16e`; or, for arrays over time, a series directory (`io/series_writer.hpp`,
    [output_files.md](output_files.md#series-directories-binary-plot-data)). No positional files without a header.
 2. Document it in [output_files.md](output_files.md) — `Docs.Consistency` checks the file list.
@@ -240,7 +244,8 @@ differ. The changes, what to do with them and which test notices:
 
 ### Changing code that a Python tool copies
 
-1. Find the copies: `git grep -n 'Shadows:.*<file name>' tools` (the wave-packet designer copies the input
+1. Find the copies: `git grep -n '<file name>' tools` (a `Shadows:` line can wrap, so search for the name
+   alone; the wave-packet designer copies the input
    checks, the grids, the gas phase and the memory estimate; the plot tool's `copies/` and `readers/` follow
    the analysis and the writers of `io/` and `report/`).
 2. Change them in the same commit and run `ctest -R WavePacketDesigner` and `ctest -R '^(PlotRuns|Plots)\.'`.

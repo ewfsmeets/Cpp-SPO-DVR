@@ -4,8 +4,9 @@ case's input.json (key PESMorphing), for the Fortran runs of the scripts that st
 
 The Fortran (Potential.f90 MorphPotential, r1727: 1553-1876) morphs the PES when pesmorphparameters.dat is in its
 run directory: the first line the number of terms, then one line per term "n m J mJ maxZ wdthZ maxR wdthR cons
-eps", each read list-directed (the count at :1593, the terms at :1599-1601). The C++ takes the same terms from input.json: PESMorphing, a list of
-objects with exactly these ten fields (n, m, J, mJ integers; the others numbers, in the units of the file), and
+eps", each read list-directed (the count at :1593, the terms at :1599-1601). The C++ takes the same terms from
+input.json: PESMorphing, a list of objects with exactly these ten fields (n, m, J, mJ integers; the others numbers,
+in the units of the file), and
 the optional PESMorphingMode ("Fortran", the default, or "Corrected", which the Fortran cannot run). An integer
 is written as an integer, a real as Python's repr of the double (the shortest decimal that reads back to the
 same double), so gfortran's list-directed read and the C++ get the same values. The ranges of the terms

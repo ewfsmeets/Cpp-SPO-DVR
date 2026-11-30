@@ -5,8 +5,8 @@
                   every committed input.json with PESMorphing reads
   test_refusals   not JSON (also a comment), not an object, no PESMorphing, an empty list, a term that is not an
                   object, a missing field, an unknown field, an index 1.0, a bool index, a real that is a string or
-                  NaN, PESMorphingMode "Corrected": exit 1 with "error: <what>; <fix>" and no output file; a bad
-                  command line: exit 2
+                  NaN, PESMorphingMode "Corrected": exit 1 with "error: <what>; <fix>" and no output file; an
+                  output that cannot be written: exit 1 with its error; a bad command line: exit 2
 
 Usage: uv run python -I -B -m pytest -c tools/fortran_reference/pytest.ini \
            --rootdir=tools/fortran_reference tools/fortran_reference/test_morph_file.py

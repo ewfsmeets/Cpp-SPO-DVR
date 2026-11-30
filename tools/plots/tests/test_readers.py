@@ -128,19 +128,17 @@ def test_wrong_binary_files_are_refused(tmp_path: Path) -> None:
 
 
 def test_checkpoint_with_a_long_parameter_list(tmp_path: Path) -> None:
-    """A header above 1 MiB (3000 PESMorphing terms: 30002 parameters, as checkpoint.cpp add_morph_identity writes
-    them) reads: the reader's header limit covers the program's bound of 100000 parameters."""
+    """A header at the program's bound (checkpoint.cpp max_stored_parameters = 100000): 9999 PESMorphing terms, 99992
+    parameters as add_morph_identity writes them, each name padded to 48 characters (the longest name today has 42),
+    about 6.4 MB. The reader takes it; with a header limit below that size it would refuse it."""
+    fields = ("n", "m", "J", "mJ", "maxZ", "wdthZ", "maxR", "wdthR", "cons", "eps")
     names = ["PESMorphingMode", "PESMorphing (terms)"]
-    names += [
-        f"PESMorphing term {k} {field}"
-        for k in range(1, 3001)
-        for field in ("n", "m", "J", "mJ", "maxZ", "wdthZ", "maxR", "wdthR", "cons", "eps")
-    ]
+    names += [f"PESMorphing term {k} {field}" for k in range(1, 10000) for field in fields]
+    names = [name.ljust(48, ".") for name in names]
+    entries = b"".join(struct.pack("<Q", len(name)) + name.encode() + struct.pack("<d", 1.0) for name in names)
     data = CHECKPOINT_MAGIC + struct.pack("<I", FORMAT_VERSION) + struct.pack("<Q", 4) + b"Test"
-    data += struct.pack("<Q", len(names))
-    for name in names:
-        data += struct.pack("<Q", len(name)) + name.encode() + struct.pack("<d", 1.0)
-    assert len(data) > 1 << 20
+    data += struct.pack("<Q", len(names)) + entries
+    assert len(names) <= 100000 and len(data) > 6 << 20
     data += struct.pack("<d5i2iBd", 100.0, 1, 1, 1, 1, 1, 0, 0, 1, 1e-6)
     data += struct.pack("<4d", 1.0, 0.0, 0.5, 0.0) + struct.pack("<Q", END_MARKER)
     checkpoint = tmp_path / "checkpoint.bin"

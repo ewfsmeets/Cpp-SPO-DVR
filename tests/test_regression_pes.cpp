@@ -5,7 +5,7 @@
 //   debug_asyp.dat            rovibrational energies and eigenvectors (gate 2)
 //   fortran_setup_stdout.txt  the analysis limits nana, nstata, inchna (gate 2, with the gas phase)
 // Tests are skipped when a reference file is missing, except for the cases in required_reference_cases (below),
-// which fail; gate 1c requires its files (pes_cut_<k>.dat) for every case.
+// which fail; gate 1c requires its files (pes_cut_<k>.dat) for each of its cases (those with a pes_cuts.json).
 // ctest runs this program as three tests, RegressionPes, RegressionPesScmNegative and RegressionPesMorphNegative, each
 // in one process so that a case's calculation is computed once (calculation()); a skipped case fails them
 // (tests/CMakeLists.txt). The SCM cases also have the tests behind their looser gate 1b, and
