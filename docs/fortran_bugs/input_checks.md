@@ -12,7 +12,7 @@ ValidateInput, and the grid checks of `Setup.f90`; see [input_schema.md](../inpu
 The short entries are in [fortran_deviations.md](../fortran_deviations.md), under the same IDs.
 The sections cover the flux analysis checks (flux Q1, flux Q2), the default strength that the
 Fortran keeps for an absorber energy of 0 (absorber D1), the optical potentials at the low end
-of the Z grid that upstream 5.24 added (low-Z D1–D4), the number of analysis energies
+of the Z grid that upstream added in 5.23 (low-Z D1–D4), the number of analysis energies
 (analysis D1), dtAna or dtAve just below a multiple of dtStep or dtAna (analysis D4, open in the Fortran),
 dtAna not a whole multiple of dtStep (analysis D5, open in the Fortran), and three checks found by the audit of
 2026-11-25 ([README.md](README.md#the-audit-of-2026-11-25)): an r absorber that starts at the first r point

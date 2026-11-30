@@ -314,11 +314,11 @@ ctest --test-dir build-cuda -R Cuda --output-on-failure                         
   tool's runs (`PlotRuns.*`). Use it while
   working on a change; run everything before committing a change to the code
   ([when](docs/CONTRIBUTING.md#testing)).
-- On 2026-11-26 (8 threads, AMD Ryzen 7 5800X and RTX 4070 Ti): 1136 tests (97 Python, 1039 C++),
-  1130 pass and 6 long or reference-less tests skip, about 1115 s (the Python tests side by side 460 s,
-  the plot tool's runs among them; the C++ tests 655 s, of which the propagation gates 432 s); the
-  quick tier 1107 tests (2 skip), about 246 s; 35 GPU tests, 33 pass and the 2 long ones skip, about
-  133 s.
+- On 2026-11-30 (8 threads, AMD Ryzen 7 5800X and RTX 4070 Ti): 1186 tests (99 Python, 1087 C++),
+  1180 pass and 6 long or reference-less tests skip; the Python tests side by side 476 s (the plot tool's
+  runs among them), the C++ tests 766 s, of which the propagation gates 524 s (with other read-only work
+  on the machine; on 2026-11-26, idle, the whole suite took about 1115 s); the quick tier 1156 tests
+  (2 skip), its C++ part 241 s; 36 GPU tests, 34 pass and the 2 long ones skip, about 152 s.
 - The regression tests compare with Fortran output stored in the repository; they do not need the
   Fortran code. The Python tests (the tools' and the wave-packet designer's, `ctest -L python`) run
   with pytest in the repository's environment ([Dependencies](#dependencies)).
@@ -608,7 +608,7 @@ The production-size calculation above (DZ PES, 7000 steps), as run on one deskto
 |---|---|
 | [inputs/README.md](inputs/README.md) | how to choose the grids, wave packet, analysis lines and absorbers; how to check a run |
 | [docs/method.md](docs/method.md) | the method as the code implements it: grids, the two grids, one analysis step in code order, FFT conventions, the S matrix |
-| module guides: [grids](src/grids/README.md), [potentials](src/potential/README.md), [surface symmetry](src/symmetry/README.md), [gas phase](src/gasphase/README.md), [propagation](src/propagation/README.md), [GPU kernels](src/cuda/README.md), [CRP library](src/crplib/README.md) | each part of the program in depth: the physics, how the code does it and why, its differences from the Fortran, how to change it |
+| module guides: [grids](src/grids/README.md), [potentials](src/potential/README.md), [surface symmetry](src/symmetry/README.md), [gas phase](src/gasphase/README.md), [propagation](src/propagation/README.md), [GPU kernels](src/cuda/README.md) | each part of the program in depth: the physics, how the code does it and why, its differences from the Fortran, how to change it |
 | [docs/input_schema.md](docs/input_schema.md) | every input key: type, default, unit, checks |
 | [docs/output_files.md](docs/output_files.md) | every output file and column; the correspondence with the Fortran output |
 | [docs/validation.md](docs/validation.md) | the five gates: cases, tolerances, results, reference data |

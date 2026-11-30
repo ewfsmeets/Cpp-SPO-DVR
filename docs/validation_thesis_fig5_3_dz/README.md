@@ -141,7 +141,7 @@ cannot show table-level deviations such as the Fortran's quad-precision sites. T
 2. **C++ ↔ Fortran, propagation only (replay):** P_reaction 1.0e-11 (median), ≤ 1.4e-11; 13× rung 1
    in P_reaction medians, 12× in ‖ΔS‖/‖S‖. Narrowly above the prediction (table below).
 3. **The Fortran's print resolution of P_reaction:** ½ unit of its 7th digit, 5.1e-8 (median),
-   5×10³ above rung 2. The margin is smallest at the lowest energies (3.7× for the CPU run, 3.2× for
+   5×10³ above rung 2. The margin is smallest at the lowest energies (3.66× for the CPU run, 3.22× for
    the GPU run, at 0.40 eV), where P_reaction ~ 3e-4 has a half unit of 5e-11. For the
    state-resolved printed values the margin is smaller: 1003 of them lie outside ½ unit (explained,
    below).

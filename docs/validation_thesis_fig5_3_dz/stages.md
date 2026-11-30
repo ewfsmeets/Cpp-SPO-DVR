@@ -591,7 +591,8 @@ accumulated along the incoming path. Not yet attributed to single operations. A
 strict-build run would separate fast-math from the rest (proposed in the summary). Added on
 2026-11-08: the strict GPU run attributes κ to fast math
 ([README](README.md#strict-build-gpu-run-added-2026-11-08)). All of it is
-within the criterion (1e-10) and at least 3.6× (CPU run; 3.2× for the GPU run) below the print resolution at every energy (median 5×10³).
+within the criterion (1e-10) and at least 3.66× (CPU run; 3.22× for the GPU run) below the print resolution at
+every energy (median 5×10³).
 
 <!-- BEGIN table:composition -->
 

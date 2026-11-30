@@ -18,7 +18,7 @@ CHECKPOINT_MAGIC = b"SPODVR-CHECKPNT\0"
 FORMAT_VERSION = 2
 END_MARKER = 0x454E444F464350  # the last uint64 of a completely written checkpoint (checkpoint.cpp end_marker)
 # The header holds at most 100000 named parameters (checkpoint.cpp max_stored_parameters), each a length, a name
-# (under 48 characters) and a value: at most 6.4 MB.
+# (at most 48 characters) and a value: at most 6.4 MB.
 HEADER_BYTES_AT_MOST = 8 << 20
 
 VERSION = "<I"  # format version, after the 16-byte magic
