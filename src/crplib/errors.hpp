@@ -1,6 +1,7 @@
 #pragma once
-// Errors of the CRP library. The Fortran library ends the program with STOP (exit status 0) where
-// these are thrown.
+// Errors of the CRP library. EvaluationError is thrown where the Fortran library ends the program with STOP
+// (exit status 0); DataError also where the Fortran fails with a run-time error or goes on silently
+// (docs/fortran_deviations.md).
 
 #include <stdexcept>
 

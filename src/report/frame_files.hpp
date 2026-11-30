@@ -30,10 +30,9 @@ class FrameFiles {
   SeriesWriter series_;
 };
 
-// The size of frames/ (records times record bytes) and its projected cost, or nothing without dtFrames. The cost
-// scales the per-value times measured on the thesis DZ grid with 8 threads (0.52 ns per complex value of psi for a
-// frame on the CPU, 2.45 ns on the GPU with its plane copies; a time step 10.5 and 1.84 ns), plus the FrameExtras
-// that are on (host work, measured on the same grid).
+// The size of frames/ (records times record bytes) and its projected cost, or nothing without dtFrames. The cost, an
+// estimate, scales the per-value times measured on the thesis DZ grid (frame_files.cpp, plot_data.hpp) by the size of
+// psi, plus the FrameExtras that are on (host work, measured on the same grid).
 [[nodiscard]] std::optional<PlotDataSize> frames_data_size(const Config& config, const SpatialGrids& grids,
                                                            const AngularGrid& angular, const RotationalBasis& basis);
 

@@ -37,7 +37,7 @@ struct PotentialGrid {
   std::optional<MorphSummary> morphing;  // set when PESMorphing changed V (potential_morphing.hpp)
 
   // V at the full-grid point (itp, ixy, izr), through the symmetry maps.
-  // Fortran: vdvr(symmetryIndex(...)) in PerformEXPPotentialOp
+  // Fortran: vdvr(symmetryIndex(...)) in PerformEXPInteractionOp (called by PerformEXPPotentialOp)
   [[nodiscard]] double operator()(std::size_t itp, std::size_t ixy, std::size_t izr) const {
     const int n_phi = symmetry.nphi();
     const int iphi = static_cast<int>(itp) % n_phi;

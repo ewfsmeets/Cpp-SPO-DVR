@@ -106,7 +106,8 @@ SpatialGrids make_spatial_grids(const Config& config) {
   if (rgt(g.z_analysis, p.z_opt_start))
     throw InputError("Zana", "analysis value ZAnalysis lies inside optical potential");
 
-  // Flux analysis surface in r.
+  // Flux analysis surface in r: checked as the Fortran does, although the flux analysis is not ported (a
+  // propagating run with doFluxAnalysis stops: app/run.cpp).
   if (p.do_flux_analysis) {
     const int ir = static_cast<int>(std::lround((p.r_flux_analysis - p.r_start) / p.dr));
     if (ir < 0 || ir >= g.r.size() || fortran_compare::rne(g.r[ir], p.r_flux_analysis))
@@ -122,6 +123,8 @@ SpatialGrids make_spatial_grids(const Config& config) {
 
   g.z_optical = optical_range(g.z_scattering, p.z_opt_start, p.z_opt_end);
   if (p.projection_operator == 2) g.z_specular_optical = optical_range(g.z_specular, p.zsp_opt_start, p.zsp_opt_end);
+  // A single-r (frozen-bond) grid: the range is its one point, as the Fortran's nrchsp = nrchmx = 1 (Setup.f90); the
+  // propagation then applies no r absorber (Absorption.f90: if (nr == 1) return).
   g.r_optical = p.nr == 1 ? IndexRange{0, 0} : optical_range(g.r, p.r_opt_start, p.r_opt_end);
   // Points inside, also ZStart itself (the Fortran's index loop starts at the second point: low-Z D4).
   if (p.z_opt_low.enabled()) g.z_optical_low = optical_range(g.z_scattering, *p.z_opt_low.start, *p.z_opt_low.end);

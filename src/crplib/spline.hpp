@@ -119,7 +119,8 @@ class BicubicSpline {
  public:
   BicubicSpline() = default;
   // f(i, j) = f[i + nx * j] at (x_i, y_j). Throws DataError for fewer than 4 or more than 999
-  // points in a direction (Fortran: SPLIN2D idn) or non-monotonic grids.
+  // points in a direction (Fortran: SPLIN2D idn), grids that are not strictly increasing (UBICAR
+  // assumes increasing knots) or a value count other than nx * ny.
   BicubicSpline(std::vector<double> x, std::vector<double> y, std::vector<double> f);
 
   // The cell of (x, y); nullopt outside the grid (Fortran: switch = .TRUE.). Fortran: UBICAR, SPLCOFII

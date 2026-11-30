@@ -29,8 +29,8 @@ constexpr std::uint64_t end_marker = 0x454e44'4f46'4350ULL;  // marks a complete
 // (name, value) pairs of the restart parameters, in file order.
 using ParameterList = std::vector<std::pair<std::string, double>>;
 
-// A sanity bound on the stored count of a corrupt file (the lists below have at most 87 entries, plus 2 and 10 per
-// term with PESMorphing: room for 9998 terms).
+// A sanity bound on the stored count of a corrupt file, far above the lists restart_parameters makes (fewer than
+// 100 entries, plus 2 + 10 per PESMorphing term: room for more than 9900 terms).
 constexpr std::uint64_t max_stored_parameters = 100000;
 
 // The parameters every file has (format version 2).

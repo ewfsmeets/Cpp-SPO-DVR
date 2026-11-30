@@ -115,7 +115,8 @@ area element of the skewed (x, y) grid, γ the angle between the lattice vectors
 ```text
 scattering wave  ψ[irot + n_rot · (ixy + n_xy · izr)]     first index fastest, as in the Fortran
 specular wave    χ[ir + nr · iz]
-potential        A[iφ + nφ · iθ (+ padding), ixy, izr]    only for the nz_potential · nr points of the interaction region
+potential        A[iφ + nφ · iθ, irep, izr]    only for the nz_potential · nr points of the interaction region;
+                                                irep = ixy, or the (x, y) representative with UseSymmetry
 ```
 
 </details>
@@ -366,8 +367,8 @@ T_{xy} = \frac{k_x^2 + k_y^2 - 2\cos\gamma\,k_x k_y}{2M} .
 
 Here k_x and k_y are the expansion coefficients of K∥ + G on the unit reciprocal vectors b̂₁ and b̂₂:
 k_x = k_x,0 + q Δk_x with Δk_x = 2π/(a sin γ), and Δk_y = 2π/(b sin γ). The cross term comes from b̂₁·b̂₂ = −cos γ
-(`parallel_kinetic_energies`, `src/input/process.cpp`; Fortran `DifChanEnergies`). In skewed coordinates the
-phase is K∥·ρ = sin γ (k_x,0 x + k_y,0 y). Each FFT point is one diffraction channel.
+(`parallel_kinetic_energies`, `src/propagation/propagation_tables.cpp`; Fortran `DifChanEnergies`). In skewed
+coordinates the phase is K∥·ρ = sin γ (k_x,0 x + k_y,0 y). Each FFT point is one diffraction channel.
 
 <details>
 <summary>Groups and shortcuts</summary>

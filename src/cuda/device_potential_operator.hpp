@@ -16,8 +16,9 @@
 
 namespace spodvr::cuda {
 
-// exp(-i V dt) on the scattering grid in GPU memory, with absorption and the coupling to the
-// specular grid (the same steps as the CPU PotentialOperator::apply_block):
+// DevicePotentialOperator (declared after the enum ExpPotentialMode below): exp(-i V dt) on the
+// scattering grid in GPU memory, with absorption and the coupling to the specular grid (the same
+// steps as the CPU PotentialOperator::apply_block):
 //   beyond the interaction region: one elementwise kernel;
 //   in the interaction region, slab by slab of (Z, r) points:
 //     absorb_and_transform_to_dvr -> phi FFT -> exp(i A) -> inverse phi FFT

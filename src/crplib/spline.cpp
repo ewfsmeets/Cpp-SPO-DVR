@@ -45,8 +45,8 @@ void solve_cyclic_tridiagonal(std::span<double> diagonal, std::span<const double
 namespace {
 
 // Contribution of one end condition to the tridiagonal system of DSPLIN: right-hand side (s),
-// diagonal (fac) and off-diagonal (fab) corrections. h_end is the end interval, h_next the one next
-// to it, slope_end the secant slope of the end interval. Fortran: s1, fac1, fab1 (sn, facn, fabn)
+// diagonal (fac) and off-diagonal (fab) corrections. The terms use the end interval, the one next to
+// it and the secant slope of the end interval. Fortran: s1, fac1, fab1 (sn, facn, fabn)
 struct EndTerms {
   double s, fac, fab;
 };

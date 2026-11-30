@@ -63,6 +63,8 @@ inline void compare_fort25_with_fortran(const PropagationRun& cpp, const Fort25F
   expect_fort25_gate(c, compare_fort25(zana, file, tolerance).failed, pin->second);
 }
 
+// Gates 3 and 4 (and the restart gate when fortran_restart_stdout.txt exists) of the case case_name with the given
+// backend; with References::required a missing reference file fails instead of skipping.
 inline void run_gate(const std::string& case_name, const BackendFactory& backend = make_cpu_backend,
                      References references = References::optional) {
   namespace fs = std::filesystem;

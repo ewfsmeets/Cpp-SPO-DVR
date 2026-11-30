@@ -17,6 +17,7 @@
 
 namespace crplib_test {
 
+// A file of tests/crplib/reference/ (CRPLIB_REFERENCE_DIR).
 inline std::filesystem::path reference_file(const std::string& name) {
   return std::filesystem::path(CRPLIB_REFERENCE_DIR) / name;
 }
@@ -28,10 +29,12 @@ inline std::filesystem::path reference_data_set(const std::string& case_name) {
   return reference_file(case_name + "/dataset");
 }
 
+// Skips the test when a reference file is missing.
 #define REQUIRE_CRP_REFERENCE(path)   \
   if (!std::filesystem::exists(path)) \
   GTEST_SKIP() << "reference file " << (path) << " missing; run tools/fortran_reference/run_crp_reference.sh"
 
+// A 16-digit hexadecimal IEEE bit pattern as bits / as a double; the bits of a double.
 inline std::uint64_t parse_hex(const std::string& text) {
   std::uint64_t bits = 0;
   std::from_chars(text.data(), text.data() + text.size(), bits, 16);

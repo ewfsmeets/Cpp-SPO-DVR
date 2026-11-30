@@ -19,6 +19,7 @@ namespace crplib_test {
 using crplib::DataSet;
 using crplib::Symmetry;
 
+// A Cartesian position (bohr).
 struct Vec3 {
   double x, y, z;
 };
@@ -29,6 +30,8 @@ struct CutGeometry {
   double u, v, theta, phi;
 };
 
+// The molecular cuts of a symmetry in the Fortran's order: 16 for C4v, 18 for C6v (top, bridge, hollow, t2h), 29 for
+// C3v (top, bridge, hcp, t2h, t2f, fcc).
 inline std::vector<CutGeometry> molecule_cut_geometry(Symmetry symmetry) {
   constexpr double third = 1.0 / 3.0, sixth = 1.0 / 6.0;
   const std::vector<CutGeometry> top_bridge = {{0, 0, 0, 0},    {0, 0, 90, 0},    {0, 0, 90, 30},  {0.5, 0, 0, 0},
@@ -99,6 +102,7 @@ inline double switch_off(double rho, double on, double off) {
   const double t = (rho - on) / (off - on);
   return (1 - t) * (1 - t) * (1 - t) * (1 + 3 * t + 6 * t * t);
 }
+// d switch_off / d rho.
 inline double switch_off_slope(double rho, double on, double off) {
   if (rho <= on || rho >= off) return 0.0;
   const double t = (rho - on) / (off - on);
@@ -201,6 +205,7 @@ struct SyntheticGrids {
   double zso_min = 5.0, zso_max = 6.5;
 };
 
+// n points from first to last; the inner ones moved by up to wiggle (last - first) / n (a non-uniform grid).
 inline std::vector<double> grid(double first, double last, int n, double wiggle = 0.0) {
   std::vector<double> g(n);
   for (int i = 0; i < n; ++i) {
@@ -210,6 +215,7 @@ inline std::vector<double> grid(double first, double last, int n, double wiggle 
   return g;
 }
 
+// The grids of the pairwise data sets (non-uniform in r, Z and atom z).
 inline SyntheticGrids default_grids() {
   SyntheticGrids g;
   g.r = grid(0.6, 3.2, 14, 0.2);
@@ -234,6 +240,8 @@ inline SyntheticGrids impulse_grids() {
   return g;
 }
 
+// The nearest-neighbour distance (bohr) and the interlayer spacings (bohr; NumLayers - 1 values) of the synthetic
+// data sets.
 inline double lattice_constant(Symmetry symmetry) { return symmetry == Symmetry::c6v ? 4.8 : 4.82; }
 inline std::vector<double> spacings(Symmetry symmetry) {
   if (symmetry == Symmetry::c3v) return {3.94, 3.94, 3.94};
@@ -402,7 +410,7 @@ inline DataSet case_data_set(const std::string& name) {
   if (name == "c6v_pairwise_angstrom") return in_angstrom_and_ev(pairwise_data_set(symmetry));
   if (name == "c4v_negative_spacing") {
     DataSet d = pairwise_data_set(symmetry);
-    d.interlayer_spacings = {-0.98};  // relative: z of the second layer = 0.98 a / sqrt(2)
+    d.interlayer_spacings = {-0.98};  // relative: the second layer at z = -0.98 a / sqrt(2), below the first
     return d;
   }
   if (name.ends_with("_pairwise")) return pairwise_data_set(symmetry);

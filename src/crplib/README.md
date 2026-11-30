@@ -11,7 +11,10 @@ the Fortran library's own constants and unit factors. SPO-DVR uses it only throu
 
 Documentation (API, data-set format, behaviour outside the data, cut tables):
 [docs/crp_library.md](../../docs/crp_library.md). Deviations from the Fortran:
-[docs/fortran_deviations.md](../../docs/fortran_deviations.md). Tests: `tests/crplib/`.
+[docs/fortran_deviations.md](../../docs/fortran_deviations.md). Tests: `tests/crplib/`. After changing library code
+run `ctest -R "CrpLib|FortranText"` and `tools/crp_mutation_check/run.sh`
+([mutation check](../../docs/crp_library.md#mutation-check)); its patterns match the code text, so update them when
+that code changes.
 
 | Files | Content | Fortran |
 |---|---|---|

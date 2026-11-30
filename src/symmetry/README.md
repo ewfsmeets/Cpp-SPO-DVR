@@ -5,7 +5,7 @@ set of symmetry-equivalent points, and looks the others up. On the DZ input (the
 [inputs/thesis_fig5_3_dz](../../inputs/thesis_fig5_3_dz/README.md)) that is 19 of the 144 (x, y) points, so the
 stored potential and its exp(−iV dt) table take 7.6 times less memory, on the CPU and on the GPU. On the synthetic C6v
 data set of the CRP library (a 12 × 12 grid, nφ = 18), computing the potential took 1.3 s instead of 9.6 s
-([performance.md](../../docs/performance.md#what-was-optimised-and-how-it-relates-to-the-fortran-code)).
+([performance.md](../../docs/performance.md#crp-library-systemid-crplibrary-2026-11-09)).
 
 Three input keys control it, all optional ([§1](#1-how-to-use-it)):
 
@@ -88,7 +88,8 @@ stores 21 of the 64 (x, y) points instead of 10.
   `nPhisOptimal`), the (x, y) grid (its operations fit it when nX = nY), or both. The input check already demands
   nX = nY for C4v, C6v and C3v (`validate_input`, as the Fortran), so the (x, y) cause can only arise for C3;
 - the PES fails the self-check (§6): it differs from its symmetry images by more than `SymmetryTolerance`, or it is
-  not finite at a sample. The message suggests raising the tolerance or switching `UseSymmetry` off;
+  not finite at a sample. For an asymmetry the message suggests raising the tolerance or switching `UseSymmetry`
+  off; for a non-finite value it asks to check the potential there;
 - `UseSymmetry` with `CRPDistrtSurface`: the distorted slab of the SCM potential has no symmetry, although the CRP
   data set under it has (SCM D2 in [fortran_deviations.md](../../docs/fortran_deviations.md)).
 
@@ -215,9 +216,9 @@ rotations and the diagonal mirrors need nx = ny. Examples (`GridSymmetry.UsableS
 | Group, cell | nx × ny | nφ | Usable | Why |
 |---|---|---|---|---|
 | C6v, hexagonal | 8 × 8 | 12 | all 12 | — |
-| C6v, hexagonal | 8 × 8 | 10 | 4: E, C₂, mirrors at 0° and 90° | k = 2, 4, 8, 10 need nφ to be a multiple of 6 |
+| C6v, hexagonal | 8 × 8 | 10 | 4: E, C₂, mirrors at 0° and 90° | k = 2, 10 need nφ to be a multiple of 6, k = 4, 8 a multiple of 3 |
 | C6v, hexagonal | 8 × 6 | 12 | 2: E, C₂ | the others need nx and ny to be multiples of each other |
-| C3v, hexagonal | 8 × 8 | 10 | 2: E, mirror at 90° | the rotations (k = 4, 8) and the mirrors at 30° and 150° (k = 2, 10) need nφ to be a multiple of 6 |
+| C3v, hexagonal | 8 × 8 | 10 | 2: E, mirror at 90° | the rotations (k = 4, 8) need nφ to be a multiple of 3, the mirrors at 30° and 150° (k = 2, 10) a multiple of 6 |
 | C4v, square | 8 × 8 | 6 | 4: E, C₂, mirrors at 0° and 90° | the 90° rotations and the diagonal mirrors (k = 3, 9) need nφ to be a multiple of 4 |
 
 **`nPhisOptimal`** (effective only with `UseSymmetry`; `src/input/process.cpp`) asks for nφ to be a multiple of
@@ -292,7 +293,7 @@ points):
 | C6v | 8 × 8 | 12 | 10 of 64 | the map above |
 | C6v | 8 × 8 | 10 (4 operations) | 21 of 64 | |
 
-The 12 × 12 counts are those of [performance.md](../../docs/performance.md#what-was-optimised-and-how-it-relates-to-the-fortran-code)
+The 12 × 12 counts are those of [performance.md](../../docs/performance.md#crp-library-systemid-crplibrary-2026-11-09)
 and the DZ input's README; the 8 × 8 ones are tested in `GridSymmetry.RepresentativeCountsAgainstTheFortranRegions`.
 
 ---

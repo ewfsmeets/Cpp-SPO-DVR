@@ -45,6 +45,8 @@ struct Fort25File {
   std::vector<std::string> problems;
 };
 
+// Reads an on-the-fly fort.25 (Analyzor.f90 smatrix_combine, unit 25) into its rows, block energies, row-like count
+// and problems.
 inline Fort25File read_fortran_fort25_rows(const std::filesystem::path& path) {
   std::ifstream in(path);
   if (!in) throw std::runtime_error("cannot open " + path.string());
@@ -159,7 +161,7 @@ inline Fort25Comparison compare_fort25(const PropagationRun& cpp, const Fort25Fi
     if (const auto re = fortran_number(r.re), im = fortran_number(r.im); re && im)
       c.s_scale = nan_aware_max(c.s_scale, std::abs(std::complex<double>(*re, *im)));
   const double scale = nan_aware_max(c.s_scale, tolerance.s_floor);
-  // Each block's total energy, as printed (E15.8: half a unit of the 8th digit).
+  // Each block's total energy, as printed (D15.8: half a unit of the 8th digit).
   for (std::size_t b = 0; b < file.total_energy.size() && b < cpp.scattering.energies.size(); ++b) {
     const std::optional<double> printed = fortran_number(file.total_energy[b]);
     const double cpp_energy = cpp.scattering.energies[b].total_energy;

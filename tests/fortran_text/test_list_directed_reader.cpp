@@ -1,4 +1,4 @@
-// Tests: list-directed reading of text files, the subset the CRP data-set files use
+// Tests: list-directed reading of text files, the subset the CRP data-set files and the SCM files use
 // (src/fortran_text/list_directed_reader.*).
 #include <gtest/gtest.h>
 

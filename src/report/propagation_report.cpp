@@ -1,4 +1,5 @@
-// Printed sections and data files of the wave-packet propagation.
+// Printed sections and data files of the wave-packet propagation. Fortran: the stdout of WaveFunction.f90
+// CoherentStateFunc and Averages.f90 SetupAverages, ComputeAverages (averages.out).
 #include "report/propagation_report.hpp"
 
 #include <algorithm>

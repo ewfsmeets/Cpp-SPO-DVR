@@ -262,7 +262,7 @@ struct DerivedParameters {
 
   double total_mass;                // Fortran: rmass / totmass (m_e)
   double reduced_mass;              // Fortran: rdmass (m_e)
-  double rotational_constant;       // Fortran: rotcon (hartree; 59.304 cm^-1)
+  double rotational_constant;       // Fortran: rotcon (hartree; 59.304 cm^-1); unused, as in the Fortran
 
   double z_opt_factor;              // Fortran: vabszb
   double r_opt_factor;              // Fortran: vabsrb

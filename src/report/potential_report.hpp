@@ -1,6 +1,7 @@
 #pragma once
 // Set-up report of the PES: the CRP data set (SystemID CRPlibrary, and CRPDistrtSurface through its
-// CRP) and the SCM block (CRPDistrtSurface). The Fortran prints only the libraries' own messages.
+// CRP), the SCM block (CRPDistrtSurface) and the PES morphing block (PESMorphing). The Fortran prints
+// only the libraries' own messages and, when morphing, '* Morphing the potential...'.
 
 #include <ostream>
 

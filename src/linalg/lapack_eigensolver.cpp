@@ -1,4 +1,5 @@
 // LAPACK (dsyevd) backend of the symmetric eigensolver; C-API boundary to LAPACK.
+// Replaces the Fortran's Jacobi diagonalisation (jacobi.f90, called from FourierGridHamiltonian.f90).
 #include <cstddef>
 #include <stdexcept>
 #include <string>

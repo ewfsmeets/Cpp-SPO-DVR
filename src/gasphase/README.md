@@ -47,7 +47,7 @@ The code is two files: `fourier_grid_hamiltonian.cpp` (the FGH, a general 1D eig
 
 Atomic units throughout (ħ = 1, energies in hartree, lengths in bohr). The reduced mass is
 μ = m₁m₂/(m₁ + m₂) × 1822.89 mₑ per amu: the input's `Mass1`, `Mass2` with the Fortran's "legacy" factor, the one
-it uses almost everywhere (`units::legacy`; for H₂, μ = 918.56 mₑ).
+it uses almost everywhere (`units::legacy`; for H₂, μ = 918.55 mₑ).
 
 **Separation.** Without the surface the angular motion separates: the states are u_vJ(r)/r · Y_JmJ(θ, φ), with J
 the rotational quantum number and mJ its projection on the surface normal. With u = r times the radial function
@@ -154,7 +154,7 @@ rather than a box with walls.
 ### What the grid can describe
 
 The grid resolves kinetic energies up to (π/Δ)²/(2μ) and holds the molecule in a box of length nR·dR. For
-`inputs/hardwall_small` (Δ = 0.15 bohr, nR = 56, μ = 918.56 mₑ) that is 6.5 eV (the set-up prints it as "Max.
+`inputs/hardwall_small` (Δ = 0.15 bohr, nR = 56, μ = 918.55 mₑ) that is 6.5 eV (the set-up prints it as "Max.
 kinetic energy in r") and 8.4 bohr, with V_asy = 4.83 eV at the last point. The lowest levels are converged bound
 states; levels approaching those energies are a discretised continuum of the box. The analysis needs only the low
 levels (section 3).
@@ -317,7 +317,8 @@ E = 0.2584 eV = ⟨V_asy⟩ 0.1282 eV + ⟨T_r⟩ 0.1301 eV.
 
 Gate 2 of the validation ([docs/validation.md](../../docs/validation.md)) compares the gas phase with the Fortran's:
 for the analysed levels the energies to 1e-12 relative and the wave functions to 1e-10 in max |Δu|, the other levels'
-energies to 1e-10 relative, and the analysis limits exactly. Measured on hardwall_small: 1.3e-14 and 8.7e-15.
+energies to 1e-10 relative, and the analysis limits exactly. The measured margins:
+[docs/validation.md](../../docs/validation.md#gates), gate 2.
 
 | What | Fortran (`GasPhase.f90`, `FourierGridHamiltonian.f90`) | C++ | Why |
 |---|---|---|---|

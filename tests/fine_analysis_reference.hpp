@@ -20,6 +20,7 @@
 
 namespace spodvr::testing {
 
+// A token of a Fortran formatted number (digits, '.', signs, E or D exponent letters) that ends in a digit.
 inline bool is_number(const std::string& s) {
   if (s.empty()) return false;
   for (const char c : s)

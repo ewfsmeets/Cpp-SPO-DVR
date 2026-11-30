@@ -58,6 +58,7 @@ class AnalysisBasis {
   [[nodiscard]] int n_v() const { return n_v_; }                                // Fortran: nviba
   [[nodiscard]] int state_rotation(int is) const { return is / n_diffraction_; }   // Fortran: PntToRot - 1
   [[nodiscard]] int state_diffraction(int is) const { return is % n_diffraction_; }  // Fortran: PntToDif - 1
+  // J and mJ of rotation-diffraction state is (those of its analysed rotational state)
   [[nodiscard]] int j(int is) const;
   [[nodiscard]] int mj(int is) const;
   [[nodiscard]] const DiffractionChannel& channel(int is) const { return channels_[state_diffraction(is)]; }

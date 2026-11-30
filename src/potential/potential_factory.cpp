@@ -16,7 +16,8 @@
 namespace spodvr {
 
 namespace {
-// The implemented SystemIDs (Fortran names; compared case-insensitively).
+// The implemented SystemIDs (Fortran names; compared case-insensitively). A new PES adds its ID here, to the list in
+// potential_is_implemented, to make_potential and to the error message at its end.
 constexpr std::string_view hard_wall_id = "HardWallPES";
 constexpr std::string_view dai_light_id = "H2Cu111DaiLight";
 constexpr std::string_view persson_id = "H2Cu111Persson";

@@ -194,7 +194,8 @@ These indices are used:
 - `iz_analysis` by the BK analysis, the initial packet's window and the rest norm;
 - the specular absorber's first point by the packet's window and the specular analysis line;
 - `r_optical` by the specular grid's r absorber;
-- the others by the set-up report only.
+- the low-Z ranges also by the norm budget (which absorber removes what), the others by the set-up report and
+  `run_info.json` only.
 
 The absorbing factors themselves are computed point by point from the positions, with the Fortran's plain
 `<=` and `>=` (`src/propagation/propagation_tables.cpp`). Outside an absorber those tables hold exactly 1, so
@@ -232,8 +233,8 @@ grid point is necessary for that, not sufficient: the two codes must also put th
 `make_spatial_grids` recomputes every point the Fortran's way (`fortran_grid_point`, with GCC's `__float128`). It
 then compares both codes' sides for every absorber that is on, with the Fortran's plain `<=` and `>=`
 (`absorber_split_points`). The set-up prints a warning for each point that differs (`SpatialGrids::split_points`).
-`SpatialGrids.RepositoryInputsHaveNoGridPointWarnings` checks that none of the 19 inputs in the repository has
-one.
+`SpatialGrids.RepositoryInputsHaveNoGridPointWarnings` checks that none of the 23 inputs in the repository
+(18 reference cases, 5 examples) has one.
 
 ---
 

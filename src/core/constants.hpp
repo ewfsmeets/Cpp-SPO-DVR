@@ -6,7 +6,7 @@
 namespace spodvr {
 
 // Mathematical and program constants, values copied verbatim from the Fortran code.
-// Fortran: constants.f90 (Constants_PI parameter; the derived values are computed in
+// Fortran: constants.f90 (Constants_PI and Constants_Deg2Rad parameters; the other derived values are computed in
 // SetupConstantsModule with the same expressions as below).
 struct Constants {
   static constexpr double pi = 3.1415926535897932384626433832795028841971;

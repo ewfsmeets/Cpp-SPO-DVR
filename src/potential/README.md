@@ -446,8 +446,8 @@ PES morphing also 64 ε times the largest |V| of each (Z, r) point, whose roundi
 
 - The symmetry self-check (§4), and symmetry for every point group: the Fortran switches `UseSymmetry` off for C2v and
   C4v and has no C3v or C3 code ([fortran_deviations.md](../../docs/fortran_deviations.md#surface-symmetry-deviations)).
-- `CRPlibDataSet` is required with `CRPlibrary` and an error with any other SystemID (the Fortran reads and ignores
-  it); data-set paths longer than 50 characters work.
+- `CRPlibDataSet` is required with `CRPlibrary` and `CRPDistrtSurface` and an error with any other SystemID (the
+  Fortran reads and ignores it); data-set paths longer than 50 characters work.
 - The CRP range report and the SCM diagnostics (SCM D3, D9, D10, D15).
 - PES morphing from the input key `PESMorphing` instead of the file `pesmorphparameters.dat`, with an optional
   `Corrected` mode that fixes physics Q3; the default mode keeps it (morph D1–D7,
@@ -514,6 +514,8 @@ object library `spodvr_strict_objects`), so that ΔV stays bitwise the Fortran's
   | V_asy and V_gas | 0, 0, π/2, 0 | Z_asymptotic, grid r | iz = nz_potential (one past the stored Z points), ir of r |
   | the symmetry self-check (§4) | anywhere in the cell | grid points | their indices |
   | the 2D cut (§5) | the input's | every scattering-grid point | up to nZ − 1, beyond nz_potential |
+  | the SCM hole scans (`scm_diagnostics.cpp`) | grid points | grid points | their indices, iz \< nz_potential |
+  | the SCM asymptotic check (`scm_diagnostics.cpp`) | grid points (its plane); 0, 0, π/2, 0 at the V_gas points | Z_asymptotic (with switching also the unswitched one), grid r | iz = nz_potential, ir of r |
   | the SCM edge diagnostic (`scm_diagnostics.cpp`) | off the grid | fixed values | 0, 0 |
 
 - A PES that cannot be evaluated throws an `InputError` naming the input key that chose it, as the CRP adapter does
@@ -527,7 +529,7 @@ object library `spodvr_strict_objects`), so that ΔV stays bitwise the Fortran's
 ### Adding a PES, step by step
 
 The full checklist is "A new potential energy surface" in
-[docs/developer_guide.md](../../docs/developer_guide.md#a-new-potential-energy-surface); it lacks step 2 below.
+[docs/developer_guide.md](../../docs/developer_guide.md#a-new-potential-energy-surface); it lacks step 5 below.
 
 1. A class implementing `Potential` with the conventions of §1, the symmetry centre at the origin. Copy an existing
    PES as a template.
@@ -542,7 +544,7 @@ The full checklist is "A new potential energy surface" in
 6. A Fortran reference case in `tests/reference/` with a `MANIFEST.tsv`, listed in the `INSTANTIATE_TEST_SUITE_P` lists
    of `tests/test_regression_pes.cpp`, in `tools/fortran_reference/regenerate_all.sh` and in
    `required_reference_cases`. — `ReferenceManifest.FilesMatch` fails without the manifest; a missing reference file
-   makes gate 1 skip unless the case is required.
+   makes gate 1 skip, which fails the ctest `RegressionPes` (required cases fail the gate itself).
 7. With a point group: the symmetry tests (`tests/test_potential_symmetry.cpp`). — `SymmetryCheck.*` once added.
 8. The wave-packet designer's system parameters (`tools/wave_packet_designer/program/potential_systems.py`). — Nothing
    notices.
@@ -557,7 +559,7 @@ literals (`…d0`, `DFLOAT`) and `**` with integer exponents (`fortran_integer_p
 
 | Change | Do also | Which check notices |
 |---|---|---|
-| the steps of §3 | keep the order: evaluate, switch, clip | `PotentialGrid.*` (`tests/test_potential.cpp`), gate 1b |
+| the steps of §3 | keep the order: evaluate, morph, switch, clip | `PotentialGrid.*` (`tests/test_potential.cpp`), gate 1b |
 | the symmetry gather or self-check | — | `SymmetricPotentialGrid.*`, `SymmetryCheck.*` |
 | the SCM code | keep it in `spodvr_strict_objects`; references come only from the Fortran driver | `tests/scm/`, `RegressionPesScm*` |
 | the CRP library | run `tools/crp_mutation_check/run.sh` after changing library code | `ctest -R CrpLib` |

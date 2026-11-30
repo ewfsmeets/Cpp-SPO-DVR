@@ -1,6 +1,6 @@
-// Shared code of the propagation regression tests (gate 3): parsing the Fortran stdout of a
-// full run (tools/fortran_reference/run_propagation_reference.sh) and running the C++
-// propagation of the same case.
+// Shared code of the propagation regression tests (gates 3 to 5): parsing the Fortran stdout of a
+// full run (tools/fortran_reference/run_propagation_reference.sh), running the C++ propagation of
+// the same case, and the labels and limits of its analysis basis.
 #pragma once
 
 #include <gtest/gtest.h>
@@ -53,6 +53,8 @@ inline double momentum_tolerance(double fortran_value) {
 #define EXPECT_MOMENTUM_EQ(cpp_value, fortran_value) \
   EXPECT_LE(std::abs((cpp_value) - (fortran_value)), momentum_tolerance(fortran_value))
 
+// The gate-3 values of a Fortran run: the initial wave-packet block of its stdout and the averages table of
+// averages.out.
 struct FortranPropagationReference {
   double norm = 0.0;           // '* Norm initial wave packet (Z,r) ='
   double k_at_zero = 0.0;      // '- at k = 0'

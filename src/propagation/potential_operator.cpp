@@ -18,6 +18,8 @@ PotentialStepFactors potential_step_factors(const ScatteringShape& shape, const 
   for (int ir = 0; ir < shape.nr; ++ir)
     for (int irot = 0; irot < n_rot; ++irot) {
       const cplx rot = tables.rotation.half[irot + n_rot * ir];
+      // No r absorber on a single-r (frozen-bond) grid.
+      // Fortran: Absorption.f90 PerformEXPOpticalR (if (nr == 1) return)
       const double optical_r = shape.nr != 1 ? tables.r_optical[ir] : 1.0;
       f.before_interaction.push_back(optical_r * rot);
       f.gas_phase_step.push_back(optical_r * rot * tables.gas_phase[ir] * rot);

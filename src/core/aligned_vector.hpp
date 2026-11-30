@@ -36,8 +36,8 @@ struct AlignedAllocator {
   void deallocate(T* p, std::size_t) noexcept { ::operator delete(p, alignment); }
 
   // Default construction leaves the element uninitialised (see above); copies are constructed.
-  // Debug builds with SPODVR_POISON_UNINITIALISED fill NaN instead, so that any read of an
-  // unwritten element shows up as NaN in the results (cmake -DSPODVR_POISON_UNINITIALISED=ON).
+  // Builds with SPODVR_POISON_UNINITIALISED (any build type, e.g. build-poison) fill NaN instead, so that any read
+  // of an unwritten element shows up as NaN in the results (cmake -DSPODVR_POISON_UNINITIALISED=ON).
   template <class U>
   void construct([[maybe_unused]] U* p) noexcept {
 #ifdef SPODVR_POISON_UNINITIALISED

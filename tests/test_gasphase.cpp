@@ -140,7 +140,7 @@ TEST(GasPhase, JMax7OpensJ5) {
 }
 
 // With JAna 3 the open level j = 5 is not analysed: the warning tests the next level of the basis, j = 5. With
-// EMaxWP 0.17 eV j = 4 (0.142 eV) is open but j = 5 (0.209) closed: no warning, so the warning tests j = 5,
+// EMaxWP 0.17 eV j = 4 (0.141 eV) is open but j = 5 (0.209) closed: no warning, so the warning tests j = 5,
 // not j = 4.
 TEST(GasPhase, OddJInWarnsForTheNextOddLevel) {
   nlohmann::json changes = odd_jin_example;

@@ -41,7 +41,10 @@ class QdWrapper {
   // theta, phi in radians. Fortran: Get_CRP_QD_Wrapper_Potential_6D
   [[nodiscard]] double potential_ev(double u, double v, double z, double r, double theta, double phi) const;
 
+  // The fixed parameters of the PES. Fortran: Get_CRP_QD_Wrapper_Params
   [[nodiscard]] QdParameters parameters() const;
+  // How the grid's centre heights z and bond lengths r relate to the data range: points clamped and (Z, r) pairs
+  // where the Fortran returns V = 0 (for the set-up report; C++ only).
   [[nodiscard]] RangeReport range_report(std::span<const double> z, std::span<const double> r) const;
   [[nodiscard]] const MoleculeSurface& surface() const { return surface_; }
 

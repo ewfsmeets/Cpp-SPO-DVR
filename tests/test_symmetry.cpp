@@ -656,7 +656,8 @@ TEST(GridSymmetry, RepresentativeCountsAgainstTheFortranRegions) {
     EXPECT_EQ(GridSymmetry(hex, PointGroup("C6v"), n, n, 12).n_representatives(), hex_triangle_1) << n;
     EXPECT_LE(GridSymmetry(hex, PointGroup("C6v"), n, n, 10).n_representatives(), hex_triangle_a) << n;
   }
-  // The values quoted in the review of the plan: n = 8 -> 10 and 24 (21 orbits); n = 32 -> 102.
+  // Known counts: n = 8 gives 10 representatives with nphi 12 (triangle 1) and 21 orbits with nphi 10 (triangle A
+  // holds 24 points); n = 32 gives 102.
   const SurfaceLattice hex(4.84, 4.84, pi / 3.0);
   EXPECT_EQ(GridSymmetry(hex, PointGroup("C6v"), 8, 8, 12).n_representatives(), 10);
   EXPECT_EQ(GridSymmetry(hex, PointGroup("C6v"), 8, 8, 10).n_representatives(), 21);

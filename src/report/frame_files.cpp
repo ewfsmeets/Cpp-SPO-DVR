@@ -16,8 +16,10 @@ namespace spodvr {
 
 namespace {
 
-// Measured on the thesis DZ grid with 8 threads (the plot plan's measurements): seconds per complex value of
-// psi (nZ nR nX nY nrot) for a frame (the time step's: report/plot_data.hpp).
+// Seconds per complex value of psi (nZ nR nX nY nrot) for a frame (the time step's: report/plot_data.hpp), measured
+// on the thesis DZ grid with 8 threads on 2026-11-19/20 and set in commit 5c61095 (the CPU value from an earlier
+// timing, 0.208 s per frame). The projection from them is an estimate; the later run of docs/performance.md "Plot
+// data on the thesis DZ grid" gives 0.54 ns on the CPU (0.216 s per frame) and 2.45 ns on the GPU.
 constexpr double frame_seconds_per_value_cpu = 0.52e-9;
 constexpr double frame_seconds_per_value_gpu = 2.45e-9;
 

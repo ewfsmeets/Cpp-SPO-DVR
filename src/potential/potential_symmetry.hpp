@@ -10,8 +10,9 @@ namespace spodvr {
 
 // The surface symmetry used for the potential of a run: the PES's point group on the
 // (x, y, phi) grid with UseSymmetry, else no symmetry. Throws InputError if UseSymmetry is set but
-// no operation besides the identity is usable (point group "none", or nphi not a multiple the
-// group needs; the message names the multiple, see nPhisOptimal).
+// no operation besides the identity is usable (point group "none", nphi not a multiple the group
+// needs, or an (x, y) grid the operations do not fit, e.g. C3 with nX != nY); the message names each
+// cause: the phi multiple (see nPhisOptimal) and/or the (x, y) grid.
 // Fortran: CxvSurfaceSymmetry.f90 setupCxvSurfaceSymmetry (C6v only; here every group)
 [[nodiscard]] GridSymmetry make_grid_symmetry(const Config& config, const AngularGrid& angular);
 

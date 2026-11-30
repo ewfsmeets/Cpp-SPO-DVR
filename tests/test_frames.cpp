@@ -1,7 +1,9 @@
-// Tests: frames/ (dtFrames; frames/frame_reducers.*, frames/frame_source.*, report/frame_files.*): the reductions
-// of one plane against a hand computation, with a negative test; the same bytes with 1 and 8 threads; the
-// projected size; the memory-estimate item. The physics checks (sums, orthogonality, numpy against the
-// checkpoints, restart joins) run on the plot fixtures (tools/plots/tests/test_runs_frames.py).
+// Tests: frames/ (dtFrames, FrameExtras; frames/frame_reducers.*, frames/frame_extras.*, frames/frame_source.*,
+// report/frame_files.*): the reductions of one plane against a hand computation, with a negative test; the same
+// bytes with 1 and 8 threads; the projected size; the memory-estimate items; each extra against the frame's
+// probability, the angular passes bitwise, the vibration extra per J against the rotational population, the P2
+// elements against a quadrature; the manifest's record interval. The physics checks (sums, orthogonality, numpy
+// against the checkpoints, restart joins) run on the plot fixtures (tools/plots/tests/test_runs_frames.py).
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -227,7 +229,8 @@ double worst_row_difference(const std::vector<double>& extra, std::size_t extra_
 // the parallel momenta (diffraction: Parseval) and over all gas-phase states (vibration: completeness) is the frame's
 // probability at that Z (prob_zrxy summed over r, x, y) to 1e-13 of the largest; prob_kr sums to the frame's
 // scattering-grid probability, prob_kz_spec to the densities' specular cells (both Parseval). The hard wall keeps
-// J = 0: the rotational moments vanish. Negative: one angular value off by 1e-10 of the largest row fails.
+// J = 0: the rotational moments vanish. Negative: one angular value off by 1e-10 (absolute; more than 1e-10 of the
+// largest row) fails.
 TEST(FrameExtras, EachExtraSumsToTheFramesProbability) {
   TemporaryDirectory dir("frame_extras");
   const std::string out = run_into(extras_input(), dir.path(), 8);

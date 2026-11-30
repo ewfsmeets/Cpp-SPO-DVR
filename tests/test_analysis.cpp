@@ -1,5 +1,6 @@
 // Tests: analysis basis (diffraction channels, analysed rotational and rotation-diffraction
-// states, channel energies).
+// states, channel energies), the BK coefficients and the S-matrix accumulation (energies,
+// prefactor, phase reference, sums).
 #include <gtest/gtest.h>
 
 #include <omp.h>

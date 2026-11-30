@@ -10,6 +10,7 @@
 
 namespace crplib_test {
 
+// A site in lattice units: skewed (u, v) for C3v/C6v, Cartesian for C4v.
 struct Site {
   double u, v;
 };

@@ -1,4 +1,4 @@
-// H2/Cu(111) LEPS potential of Dai and Light. Fortran: PESForCu111DaiLight.f90
+// H2/Cu(111) LEPS potential of Dai and Zhang (the Fortran's "Dai-Light"). Fortran: PESForCu111DaiLight.f90
 // All literals are copied verbatim and the Fortran evaluation order is kept (bitwise results).
 #include "potential/dai_light_cu111_potential.hpp"
 

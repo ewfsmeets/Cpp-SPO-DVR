@@ -59,8 +59,8 @@ void validate_morphing(const InputParameters& p) {
   const PesMorphingInput& morphing = p.morphing;
   if (!morphing.enabled()) return;
   // The Fortran compares the input values (mjmaxw, jmaxw). An absent or negative MJMax has been set to JMax by
-  // then (InputNew.f90:244 ReadInput, as parse_input here), so only an explicit MJMax from 0 to JMax - 1 fails
-  // (0 too: the basis treats MJMax 0 as JMax, but the Fortran's check sees 0).
+  // then (r1727 InputNew.f90:244 ReadInput, as parse_input here), so only an explicit MJMax from 0 to JMax - 1
+  // fails (0 too: the basis treats MJMax 0 as JMax, but the Fortran's check sees 0).
   if (p.mj_max != p.j_max)
     throw InputError("PESMorphing",
                      std::format("MJMax = {} differs from JMax = {}: the morphing needs MJMax = JMax (the Fortran: "

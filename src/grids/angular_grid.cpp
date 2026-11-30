@@ -56,6 +56,8 @@ AngularGrid::AngularGrid(int j_max, int mj_max_basis, bool homonuclear, int j_in
   thetas_.resize(n_theta);
   weights_.assign(rule.weights.begin(), rule.weights.begin() + n_theta);
 
+  // The rule runs from x = 1 to -1 (theta ascending), so its weights are negative: norm -1 makes them positive;
+  // a homonuclear molecule keeps the half grid theta <= pi/2, each point counting for its mirror too (-2).
   double norm = -1.0;
   if (homonuclear) {
     norm = -2.0;

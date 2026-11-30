@@ -52,6 +52,8 @@ class MoleculeSurface {
   // The free-molecule potential at its last r (Hartree). Fortran: Rdep%F(Rdep%NX)
   [[nodiscard]] double h2_asymptote() const { return h2_.y().back(); }
   [[nodiscard]] const AtomSurface& atom_surface() const { return *atom_; }
+  // Conditions the Fortran accepts but that make the PES questionable: those of the data set (e.g. unused extra
+  // cuts) and of the atom-surface PES (cluster coverage). C++ only.
   [[nodiscard]] std::vector<std::string> warnings() const;
 
   // Switching between the full and the gas-phase potential: F = 1 below ZsoMin, 0 above ZsoMax.

@@ -1,5 +1,6 @@
-// Set-up report of the PES: the CRP data set and the SCM block with its diagnostics (SCM D3, D9, D10,
-// D15). No Fortran origin: the Fortran prints only the CRP library's messages.
+// Set-up report of the PES: the CRP data set, the SCM block with its diagnostics (SCM D3, D9, D10,
+// D15) and the PES morphing block. No Fortran origin: the Fortran prints only the CRP library's
+// messages and '* Morphing the potential...' (Potential.f90 MorphPotential).
 #include "report/potential_report.hpp"
 
 #include <span>

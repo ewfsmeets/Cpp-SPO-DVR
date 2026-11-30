@@ -1605,7 +1605,7 @@ INSTANTIATE_TEST_SUITE_P(
         Violation{"ModeWithoutTerms", [](Json& j) { j.erase("PESMorphing"); j["PESMorphingMode"] = "Corrected"; }, "PESMorphingMode", "PESMorphingMode is only used with PESMorphing"},
         // The ERROR calls of MorphPotential, in its order.
         Violation{"MJMaxDiffers", [](Json& j) { j["MJMax"] = 2; }, "PESMorphing", "MJMax = 2 differs from JMax = 4"},
-        // Only a negative MJMax means JMax (InputNew.f90:244): an explicit 0 differs from JMax, in the Fortran too.
+        // Only a negative MJMax means JMax (r1727 InputNew.f90:244): MJMax 0 differs from JMax, in the Fortran too.
         Violation{"MJMaxZero", [](Json& j) { j["MJMax"] = 0; }, "PESMorphing", "MJMax = 0 differs from JMax = 4"},
         Violation{"JAboveJMax", [](Json& j) { j["PESMorphing"][1]["J"] = 5; }, "PESMorphing", "term 2: J = 5 > JMax = 4"},
         Violation{"JNegative", [](Json& j) { j["PESMorphing"][0]["J"] = -2; }, "PESMorphing", "term 1: J = -2 < 0"},

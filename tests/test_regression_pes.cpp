@@ -4,11 +4,12 @@
 //   pes_reference.txt         6D subsample of the potential and the angular grid (gate 1)
 //   debug_asyp.dat            rovibrational energies and eigenvectors (gate 2)
 //   fortran_setup_stdout.txt  the analysis limits nana, nstata, inchna (gate 2, with the gas phase)
-// Tests are skipped when a reference file is missing, except those of the SCM cases and cu111_dailight_oblique,
-// which fail.
+// Tests are skipped when a reference file is missing, except for the cases in required_reference_cases (below),
+// which fail; gate 1c requires its files (pes_cut_<k>.dat) for every case.
 // ctest runs this program as three tests, RegressionPes, RegressionPesScmNegative and RegressionPesMorphNegative, each
 // in one process so that a case's calculation is computed once (calculation()); a skipped case fails them
-// (tests/CMakeLists.txt). The SCM cases also have the tests behind their looser gate 1b (the section at the end).
+// (tests/CMakeLists.txt). The SCM cases also have the tests behind their looser gate 1b, and
+// cu111_dailight_morph_small the negative tests of its block-scaled gate 1b (the two sections at the end).
 #include <gtest/gtest.h>
 
 #include <algorithm>

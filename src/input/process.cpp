@@ -80,6 +80,8 @@ void process_input(const InputParameters& p, DerivedParameters& d) {
         strength_for_energy("ZSpOptEnergy", *p.zsp_opt_energy, p.zsp_opt_end - p.zsp_opt_start, total_mass, warnings);
   d.zsp_opt_low_factor = low_z_absorber_strength("ZSpOptLowEnergy", p.zsp_opt_low, total_mass, warnings);
 
+  // H2's rotational constant, as InputNew.f90 sets it (rotcon; Setup.f90 divides it by chacm once more); unused in
+  // both codes: the rotational energies come from the gas-phase states.
   d.rotational_constant = units.wavenumber_to_hartree(59.304);
 
   d.dx = d.system.lattice_constant_x / p.nx;

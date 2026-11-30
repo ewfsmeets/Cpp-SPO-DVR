@@ -1,4 +1,6 @@
 // Printed sections and full-precision data files of the setup results.
+// Fortran: the set-up stdout of Setup.f90 MiscellaneousSetup and GasPhase.f90 (and its debug_asyp.dat); the layout
+// is the C++'s own.
 #include "report/sections.hpp"
 
 #include <format>

@@ -10,6 +10,7 @@
 //                     of the specular wave
 // Each is summed in a fixed order whatever the number of threads. At each Z the first three sum to the frame's
 // probability there; prob_kr sums to the scattering grid's probability, prob_kz_spec to the norm of chi.
+// Full description of each dataset: docs/output_files.md, "frames/".
 
 #include <complex>
 #include <memory>

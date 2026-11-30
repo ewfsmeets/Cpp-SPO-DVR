@@ -33,8 +33,8 @@ inline constexpr std::string_view fortran_morph_file_name = "pesmorphparameters.
 // The mode of a PESMorphingMode value; none for an unknown name (compared exactly).
 [[nodiscard]] std::optional<PesMorphMode> parse_pes_morph_mode(std::string_view name);
 
-// The checks of the terms (throws InputError naming PESMorphing, MJMax or UseSymmetry): the ERROR calls of
-// MorphPotential, and the C++-only width check (morph D4) and refusal of UseSymmetry (morph D2). Nothing is
+// The checks of the terms (throws InputError naming PESMorphing, also for MJMax != JMax, or UseSymmetry): the ERROR
+// calls of MorphPotential, and the C++-only width check (morph D4) and refusal of UseSymmetry (morph D2). Nothing is
 // checked without PESMorphing. Called after validate_input, as the Fortran checks after ValidateInput.
 // Fortran: Potential.f90 MorphPotential
 void validate_morphing(const InputParameters& p);

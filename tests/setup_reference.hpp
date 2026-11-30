@@ -17,6 +17,7 @@
 
 namespace spodvr::test {
 
+// |a - b| relative to the larger of |a| and |b|; 0 when a == b (also for two zeros), NaN if either is NaN.
 inline double relative_difference(double a, double b) {
   if (a == b) return 0.0;
   return std::abs(a - b) / std::max(std::abs(a), std::abs(b));

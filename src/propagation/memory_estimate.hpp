@@ -31,11 +31,12 @@ struct MemoryEstimate {
   std::size_t peak_bytes = 0;         // the larger of the two
 };
 
-// The arrays of the run mode in config: the potential grid only for a potential-only run (6),
-// otherwise also the exp(-i V dt) table, the wave functions and the per-thread work arrays of
-// the propagation operators (n_threads OpenMP threads). The potential and the exp table hold the
-// (x, y) representatives of the surface symmetry only; the symmetry maps are listed when they
-// reduce anything.
+// The arrays of the run mode in config: for a potential-only run (6) the potential grid (with
+// PESMorphing also the per-thread morphing work arrays of the set-up), otherwise also the
+// exp(-i V dt) table, the wave functions and the per-thread work arrays of the propagation
+// operators (n_threads OpenMP threads). The potential and the exp table hold the (x, y)
+// representatives of the surface symmetry only; the symmetry maps are listed when they reduce
+// anything, in every run mode.
 [[nodiscard]] MemoryEstimate estimate_memory(const Config& config, const SpatialGrids& grids,
                                              const AngularGrid& angular, const GridSymmetry& symmetry, int n_threads);
 

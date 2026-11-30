@@ -1,6 +1,7 @@
 // Tests of the PES morphing (potential/potential_morphing.*): the corrected mode against the closed form of
 // the expansion, the cons factor once (corrected) or repeated (Fortran), a zero term, the thread count and
-// the error paths. The Fortran mode is compared with the Fortran itself in gate 1b (test_regression_pes.cpp).
+// the error for a non-finite V (morph D6). The Fortran mode is compared with the Fortran itself in gate 1b
+// (test_regression_pes.cpp).
 #include "potential/potential_morphing.hpp"
 
 #include <omp.h>

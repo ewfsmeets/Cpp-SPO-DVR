@@ -1,14 +1,11 @@
-// Regression gates 3 and 4 (docs/validation.md): the propagation and the on-the-fly analysis of
-// tests/reference/hardwall_short (1000 steps) against the Fortran output of the same case
-// (fortran_stdout.txt, fortran_averages.out, fortran_fort25.txt and, if present, fortran_fort21.bin, written by
-// tools/fortran_reference/run_propagation_reference.sh). Skipped when the stdout or averages file is missing; a
-// missing fortran_fort25.txt fails.
-// The full 7000-step cases (hardwall_small, cu111_dailight_small) run only with
-// SPODVR_LONG_TESTS=1. Each case skips while its Fortran reference files are missing, except the
-// SCM case scm_cu111_srp48_small and cu111_dailight_oblique, which fail.
-// LowZGateFailsWithoutTheScatteringAbsorberLong and ScmGateFailsWithoutTheCorrectionLong (also
-// SPODVR_LONG_TESTS=1) are the negative tests of the low-Z and the SCM case. RegressionHarness: the data-file paths of
-// a case's input (reference_case_input.hpp).
+// Regression gates 3 and 4 (docs/validation.md): the propagation and the on-the-fly analysis of the cases in
+// tests/reference/ against the Fortran output of the same case (fortran_stdout.txt, fortran_averages.out,
+// fortran_fort25.txt and, if present, fortran_fort21.bin, written by
+// tools/fortran_reference/run_propagation_reference.sh).
+// A case skips while its stdout or averages file is missing, unless its test passes References::required (then a
+// missing file fails); a missing fortran_fort25.txt always fails. The *Long tests run only with SPODVR_LONG_TESTS=1:
+// the full 7000-step cases (hardwall_small, cu111_dailight_small) and the negative tests of the low-Z and the SCM
+// case. RegressionHarness: the data-file paths of a case's input (reference_case_input.hpp).
 #include <cstdlib>
 #include <fstream>
 #include <string>

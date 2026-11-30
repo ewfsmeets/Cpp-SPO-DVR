@@ -71,7 +71,8 @@ FortranPropagationReference fortran_reference() {
 // A mini analysis basis: rotational states (j, mJ) = (0, 0), (2, 0), diffraction channels (n, m) = (0, 0) of order
 // 0 and (1, 0) of order 1, levels v = 0, 1, so 4 states per level; one energy at which v = 0 is open and v = 1
 // closed. Per state |S|^2 0.5, 0.1, 0.2, 0.05 in v = 0 (sum 0.85) with E_dif = 0.17 eV of order 1 and E_rot = 0.0442
-// eV of j = 2: av edif = 0.17 * 0.15 / 0.85 = 0.03 eV and av erot = 0.0442 * 0.25 / 0.85 = 0.013 eV.
+// eV of j = 2: av edif = 0.17 * 0.15 / 0.85 = 0.03 eV and av erot = 0.0442 * 0.25 / 0.85 = 0.013 eV (energies of this
+// comment only: level_energy_ev below just opens v = 0 and closes v = 1).
 PropagationRun run_with_energy_block() {
   PropagationRun run;
   run.rotation_labels = {{0, 0}, {2, 0}};

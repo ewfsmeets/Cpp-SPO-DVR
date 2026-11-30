@@ -19,9 +19,11 @@ namespace spodvr {
 // ixy = iy + nY ix.
 [[nodiscard]] nlohmann::ordered_json plot_sites_json(const InputParameters& p);
 
-// Measured on the thesis DZ grid (8 threads; the GPU an RTX 4070 Ti), the plot plan's measurements: seconds per
-// complex value of psi (nZ nR nX nY nrot) for one time step, the scale of the plot data's projected costs, and the
-// share of the propagation above which a PLOT DATA line warns.
+// Seconds per complex value of psi (nZ nR nX nY nrot) for one time step, the scale of the plot data's projected
+// costs (an estimate), and the share of the propagation above which a PLOT DATA line warns. The step times were
+// measured on the thesis DZ grid (8 threads; the GPU an RTX 4070 Ti) on 2026-11-19/20 and set in commit 5c61095; the
+// later run of docs/performance.md "Plot data on the thesis DZ grid" gives 11.2 ns on the CPU (901.9 s / 200 steps /
+// 4.009e8 values) and 1.83 ns on the GPU.
 inline constexpr double step_seconds_per_value_cpu = 10.5e-9;
 inline constexpr double step_seconds_per_value_gpu = 1.84e-9;
 inline constexpr double cost_warning_fraction = 0.02;
