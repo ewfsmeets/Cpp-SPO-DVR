@@ -9,7 +9,7 @@ import pytest
 
 from copies.real_compare import rne
 from readers.arrays import read_arrays, read_series
-from readers.binary import BK_MAGIC, CHECKPOINT_MAGIC, FORMAT_VERSION, read_bk_coefficients, read_checkpoint
+from readers.binary import BK_MAGIC, CHECKPOINT_MAGIC, END_MARKER, FORMAT_VERSION, read_bk_coefficients, read_checkpoint
 from readers.errors import ReadError
 from readers.fine_analysis import read_fine_grid
 from readers.pes_cut import read_pes_cut
@@ -125,6 +125,28 @@ def test_wrong_binary_files_are_refused(tmp_path: Path) -> None:
     checkpoint.write_bytes(header(CHECKPOINT_MAGIC) + sizes)
     with pytest.raises(ReadError, match="the file is incomplete or damaged"):
         read_checkpoint(checkpoint)
+
+
+def test_checkpoint_with_a_long_parameter_list(tmp_path: Path) -> None:
+    """A header above 1 MiB (3000 PESMorphing terms: 30002 parameters, as checkpoint.cpp add_morph_identity writes
+    them) reads: the reader's header limit covers the program's bound of 100000 parameters."""
+    names = ["PESMorphingMode", "PESMorphing (terms)"]
+    names += [
+        f"PESMorphing term {k} {field}"
+        for k in range(1, 3001)
+        for field in ("n", "m", "J", "mJ", "maxZ", "wdthZ", "maxR", "wdthR", "cons", "eps")
+    ]
+    data = CHECKPOINT_MAGIC + struct.pack("<I", FORMAT_VERSION) + struct.pack("<Q", 4) + b"Test"
+    data += struct.pack("<Q", len(names))
+    for name in names:
+        data += struct.pack("<Q", len(name)) + name.encode() + struct.pack("<d", 1.0)
+    assert len(data) > 1 << 20
+    data += struct.pack("<d5i2iBd", 100.0, 1, 1, 1, 1, 1, 0, 0, 1, 1e-6)
+    data += struct.pack("<4d", 1.0, 0.0, 0.5, 0.0) + struct.pack("<Q", END_MARKER)
+    checkpoint = tmp_path / "checkpoint.bin"
+    checkpoint.write_bytes(data)
+    read = read_checkpoint(checkpoint)
+    assert len(read.header.parameters) == len(names) and read.time_au == 100.0
 
 
 def test_damaged_run_info_is_refused(tmp_path: Path) -> None:

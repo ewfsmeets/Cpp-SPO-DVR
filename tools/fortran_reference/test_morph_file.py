@@ -93,5 +93,7 @@ def test_refusals(work: Path) -> None:
     expect_refusal(work, "term 1: cons = False is not a finite number", with_term(cons=False))
     text = json.dumps({"PESMorphingMode": "Corrected", "PESMorphing": [TERM]})
     expect_refusal(work, "PESMorphingMode is 'Corrected'", text)
+    status, _, err = run(input_file(work, with_term()), work / "missing" / "pesmorphparameters.dat")
+    assert status == 1 and re.search(r"^error: cannot write .*; name a writable path", err, re.MULTILINE), err
     assert run()[0] == 2
     assert run(work / "input.json")[0] == 2

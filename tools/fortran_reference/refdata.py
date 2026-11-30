@@ -1194,7 +1194,7 @@ def parse_arguments(argv):
         "--expected",
         metavar="FILE",
         required=True,
-        help="the expected-differences file, e.g. tools/fortran_reference/expected/r1713.tsv",
+        help="the expected-differences file, e.g. tools/fortran_reference/expected/r1727.tsv",
     )
     check.add_argument("--no-provenance", action="store_true", help="skip the MANIFEST and BUILDINFO checks of NEW")
 

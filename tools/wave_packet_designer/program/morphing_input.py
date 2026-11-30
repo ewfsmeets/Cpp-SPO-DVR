@@ -1,4 +1,5 @@
-"""The checks and warnings of the PES morphing terms (PESMorphing), in the order and with the messages of the C++.
+"""The checks and warnings of the PES morphing terms (PESMorphing), in the order of the C++: the error messages
+are the C++'s, the warnings shorter.
 
 Shadows: src/input/morphing_input.cpp (validate_morphing, check_one_term, morphing_warnings)
 
@@ -65,7 +66,7 @@ def check_one_term(t: PesMorphTerm, k: int, p: InputParameters, checks: FindingL
 
 def morphing_warnings(p: InputParameters) -> list[Finding]:
     """The WARN calls of MorphPotential: cons < -1, eps < -1, an odd J of a homonuclear molecule."""
-    warnings = FindingList("validate_morphing")
+    warnings = FindingList("morphing_warnings")
     for k, t in enumerate(p.morphing_terms, start=1):
         term = f"PESMorphing term {k}: "
         if t.cons < -1.0:
