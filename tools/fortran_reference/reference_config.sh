@@ -285,20 +285,22 @@ run_fortran() {
   done
 }
 
-# check_instructions FILE...: the executables or objects hold no VEX/EVEX (v-prefixed SIMD)
-# instruction, import no AVX libmvec variant (_ZGVc/_ZGVd/_ZGVe) and do not link crtfastmath
-# (set_fast_math): the marks of -march/-mtune, FMA and -Ofast/-ffast-math.
+# check_instructions FILE...: the executables or objects do not link crtfastmath (set_fast_math),
+# import no AVX libmvec variant (_ZGVc/_ZGVd/_ZGVe) and hold no VEX/EVEX (v-prefixed SIMD)
+# instruction: the marks of -Ofast/-ffast-math, FMA and -march/-mtune. The specific causes are
+# checked first: on a system whose own crtfastmath.o is VEX code (Ubuntu's amd64v3 variant), a
+# fast-math binary would otherwise be refused only for its VEX instructions.
 check_instructions() {
   local file found
   for file in "$@"; do
     objdump -f "${file}" > /dev/null || refuse "${file} is not an object file or executable; name a built one"
-    found="$(objdump -d --no-show-raw-insn "${file}" | grep -m 3 -E '^ +[0-9a-f]+:[[:space:]]+v[a-z0-9]+' || true)"
-    [[ -z "${found}" ]] || refuse "${file} has VEX/EVEX instructions, e.g. ${found//$'\n'/ | }; build with -O3, no -march"
-    found="$(nm --undefined-only --format=just-symbols "${file}" | grep -E '^_ZGV[cde]' | paste -sd ' ' || true)"
-    [[ -z "${found}" ]] || refuse "${file} imports AVX libmvec functions ${found}; build without -march/-ffast-math"
     # grep without -q reads to the end: an early exit would fail nm with SIGPIPE under pipefail.
     ! nm "${file}" 2> /dev/null | grep -w set_fast_math > /dev/null ||
       refuse "${file} links crtfastmath (set_fast_math); build without -Ofast/-ffast-math"
+    found="$(nm --undefined-only --format=just-symbols "${file}" | grep -E '^_ZGV[cde]' | paste -sd ' ' || true)"
+    [[ -z "${found}" ]] || refuse "${file} imports AVX libmvec functions ${found}; build without -march/-ffast-math"
+    found="$(objdump -d --no-show-raw-insn "${file}" | grep -m 3 -E '^ +[0-9a-f]+:[[:space:]]+v[a-z0-9]+' || true)"
+    [[ -z "${found}" ]] || refuse "${file} has VEX/EVEX instructions, e.g. ${found//$'\n'/ | }; build with -O3, no -march"
   done
 }
 
