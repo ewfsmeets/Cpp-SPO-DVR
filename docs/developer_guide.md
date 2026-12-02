@@ -292,6 +292,10 @@ differ. The changes, what to do with them and which test notices:
 4. The case in its gate's subsection of [validation.md](validation.md#gates): `Docs.Consistency` fails on a case
    directory it does not name. A new gate needs a `### Gate N:` heading there (`Docs.Consistency` fails on a
    `GateN` test without one).
+5. The CI ([CONTRIBUTING](CONTRIBUTING.md#continuous-integration)): a new propagation gate runs in the shard
+   `propagation-c` without any change; if that shard's job grows much longer than the others, name the gate in
+   `propagation-a` or `-b` of `tools/ci/run_test_shard.sh`. A test that is meant to skip (a long test) needs a row
+   in `tools/ci/expected_skips.tsv` — the CI's "Test results" job fails on any skip not listed there.
 
 ### Porting a Fortran routine
 

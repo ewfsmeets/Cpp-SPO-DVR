@@ -235,7 +235,9 @@ case "${test_case}" in
     printf '%s\n' 'void scale(double* a, int n) { for (int i = 0; i < n; ++i) a[i] *= 2.0; }' \
       'int main() { double a[8] = {}; scale(a, 8); return static_cast<int>(a[0]); }' > "${work}/kernel.cpp"
     check="${tools_dir}/build_fortran_reference.sh"
-    "${cxx}" -O2 -o "${work}/plain" "${work}/kernel.cpp"
+    # Baseline x86-64 stated explicitly: a compiler whose default -march is higher (e.g. on GitHub's runners)
+    # would otherwise emit VEX code here.
+    "${cxx}" -O2 -march=x86-64 -mtune=generic -o "${work}/plain" "${work}/kernel.cpp"
     expect_success "${check}" --check-binary "${work}/plain"
     "${cxx}" -O3 -mavx2 -o "${work}/avx2" "${work}/kernel.cpp"
     expect_refusal "has VEX/EVEX instructions" "${check}" --check-binary "${work}/avx2"

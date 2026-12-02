@@ -1,0 +1,14 @@
+# Dependabot: one weekly pull request that updates the commit pins of the GitHub Actions used by the CI
+# (.github/workflows/ and the composite action in .github/actions/). docs/CONTRIBUTING.md, section
+# "Continuous integration".
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
