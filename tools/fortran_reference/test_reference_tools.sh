@@ -11,8 +11,8 @@
 #                      pinned environment only (OMP_NUM_THREADS = FORTRAN_REF_THREADS)
 #   check-log          the build log checks accept a log of the pinned flags and refuse -Ofast,
 #                      -march, -DMKL, an error line, a warning, a missing link line and no log
-#   check-binary       the instruction check refuses -mavx2 code, crtfastmath (-ffast-math), an
-#                      AVX libmvec import and a file that is not an object
+#   check-binary       the instruction check refuses -mavx2 code, crtfastmath (-ffast-math; also with
+#                      VEX code, named first), an AVX libmvec import and a file that is not an object
 #   config-refusals    the other refusals of reference_config.sh: a BUILDINFO.tsv without header, a
 #                      build package other than BUILDINFO's, record_manifest or build_fortran_driver
 #                      without "--", a driver source neither .f90 nor .c, a scratch directory
@@ -235,18 +235,23 @@ case "${test_case}" in
     printf '%s\n' 'void scale(double* a, int n) { for (int i = 0; i < n; ++i) a[i] *= 2.0; }' \
       'int main() { double a[8] = {}; scale(a, 8); return static_cast<int>(a[0]); }' > "${work}/kernel.cpp"
     check="${tools_dir}/build_fortran_reference.sh"
-    # Baseline x86-64 stated explicitly: a compiler whose default -march is higher (e.g. on GitHub's runners)
-    # would otherwise emit VEX code here.
-    "${cxx}" -O2 -march=x86-64 -mtune=generic -o "${work}/plain" "${work}/kernel.cpp"
+    # Every binary that must not hold VEX code of its own states the baseline target: a compiler whose default
+    # -march is higher (GitHub's ubuntu-26.04 runners: x86-64-v3, the amd64v3 variant) would emit VEX code otherwise.
+    baseline=(-march=x86-64 -mtune=generic)
+    "${cxx}" -O2 "${baseline[@]}" -o "${work}/plain" "${work}/kernel.cpp"
     expect_success "${check}" --check-binary "${work}/plain"
     "${cxx}" -O3 -mavx2 -o "${work}/avx2" "${work}/kernel.cpp"
     expect_refusal "has VEX/EVEX instructions" "${check}" --check-binary "${work}/avx2"
-    "${cxx}" -O2 -ffast-math -o "${work}/fastmath" "${work}/kernel.cpp"
+    "${cxx}" -O2 -ffast-math "${baseline[@]}" -o "${work}/fastmath" "${work}/kernel.cpp"
     expect_refusal "links crtfastmath" "${check}" --check-binary "${work}/fastmath"
+    # A fast-math binary with VEX code too (as every one where crtfastmath.o itself is VEX code, the amd64v3
+    # variant) is refused for crtfastmath: the specific cause is checked before the VEX instructions.
+    "${cxx}" -O2 -ffast-math -mavx2 -o "${work}/fastmath_avx2" "${work}/kernel.cpp"
+    expect_refusal "links crtfastmath" "${check}" --check-binary "${work}/fastmath_avx2"
     # An object calling the AVX2 libmvec exp without VEX code of its own (plain -O2).
     printf '%s\n' 'extern "C" double _ZGVdN4v_exp(double);' 'double call(double x) { return _ZGVdN4v_exp(x); }' \
       > "${work}/libmvec.cpp"
-    "${cxx}" -O2 -c -o "${work}/libmvec.o" "${work}/libmvec.cpp"
+    "${cxx}" -O2 "${baseline[@]}" -c -o "${work}/libmvec.o" "${work}/libmvec.cpp"
     expect_refusal "imports AVX libmvec functions _ZGVdN4v_exp" "${check}" --check-binary "${work}/libmvec.o"
     expect_refusal "kernel\.cpp is not an object file" "${check}" --check-binary "${work}/kernel.cpp"
     ;;
