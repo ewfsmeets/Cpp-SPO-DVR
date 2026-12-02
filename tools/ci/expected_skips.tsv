@@ -1,0 +1,11 @@
+# The tests that skip in the GitHub CI (.github/workflows/ci.yml), checked by tools/ci/check_ci_results.py:
+# a skip not listed here fails the CI, and so does a row whose test did not skip (delete such a row).
+# Columns (tab-separated): test (the ctest name, as ctest -N prints it), reason. docs/CONTRIBUTING.md,
+# section "Continuous integration".
+test	reason
+CrpLib.Cases/FortranMoleculeSurface.GasPhase/"c6v_pairwise_angstrom"	no Fortran reference gasphase.out for this synthetic data set in tests/crplib/reference (skips locally too)
+CrpLib.ClusterPruningLong.TenMillionPoints	long test: runs only with SPODVR_LONG_TESTS=1
+RegressionPropagation.Gate3DaiLightFullRunLong	long test: runs only with SPODVR_LONG_TESTS=1
+RegressionPropagation.Gate3FullRunLong	long test: runs only with SPODVR_LONG_TESTS=1
+RegressionPropagation.LowZGateFailsWithoutTheScatteringAbsorberLong	long test: runs only with SPODVR_LONG_TESTS=1
+RegressionPropagation.ScmGateFailsWithoutTheCorrectionLong	long test: runs only with SPODVR_LONG_TESTS=1

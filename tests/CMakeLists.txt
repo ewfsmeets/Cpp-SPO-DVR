@@ -291,6 +291,23 @@ add_pytest_test(NAME CompareSpeed.MoreMemoryFails TOOL tools/compare SELECT test
 add_pytest_test(NAME CompareSpeed.UnreadableLogsAreRefused TOOL tools/compare
                 SELECT test_compare_speed.py::test_unreadable_logs_are_refused)
 
+# The results check of the GitHub CI (tools/ci/test_check_ci_results.py): every test ran in exactly one
+# shard and only the expected tests skipped; each kind of finding fails, bad inputs are refused.
+add_pytest_test(NAME CiResults.PassingSetPasses TOOL tools/ci SELECT test_check_ci_results.py::test_passing_set)
+add_pytest_test(NAME CiResults.MissingTestFails TOOL tools/ci SELECT test_check_ci_results.py::test_missing_test)
+add_pytest_test(NAME CiResults.TestInTwoShardsFails TOOL tools/ci
+                SELECT test_check_ci_results.py::test_test_in_two_shards)
+add_pytest_test(NAME CiResults.UnexpectedSkipFails TOOL tools/ci SELECT test_check_ci_results.py::test_unexpected_skip)
+add_pytest_test(NAME CiResults.StaleExpectedSkipFails TOOL tools/ci
+                SELECT test_check_ci_results.py::test_stale_expected_skip)
+add_pytest_test(NAME CiResults.FailedAndDisabledFail TOOL tools/ci
+                SELECT test_check_ci_results.py::test_failed_and_disabled)
+add_pytest_test(NAME CiResults.NotRunForAnotherReasonFails TOOL tools/ci
+                SELECT test_check_ci_results.py::test_not_run_for_another_reason)
+add_pytest_test(NAME CiResults.UnlistedTestFails TOOL tools/ci SELECT test_check_ci_results.py::test_unlisted_test)
+add_pytest_test(NAME CiResults.BadInputsRefused TOOL tools/ci SELECT test_check_ci_results.py::test_refusals)
+add_pytest_test(NAME CiResults.BadArgumentsAreUsageErrors TOOL tools/ci SELECT test_check_ci_results.py::test_arguments)
+
 # The wave-packet designer (tools/wave_packet_designer, numpy and matplotlib): one ctest per test module.
 # They compare the designer's copies of the program's rules with the C++ (key table, check list, grid
 # indices, packet values) and include negative cases.

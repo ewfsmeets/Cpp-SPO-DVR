@@ -11,6 +11,7 @@
 
 # Cpp-SPO-DVR
 
+[![CI](https://github.com/ewfsmeets/Cpp-SPO-DVR/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ewfsmeets/Cpp-SPO-DVR/actions/workflows/ci.yml?query=branch%3Amain)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue?logo=cplusplus)](#dependencies)
 [![CUDA: optional](https://img.shields.io/badge/CUDA-optional-76B900?logo=nvidia)](docs/cuda.md)
@@ -322,6 +323,9 @@ ctest --test-dir build-cuda -R Cuda --output-on-failure                         
 - The regression tests compare with Fortran output stored in the repository; they do not need the
   Fortran code. The Python tests (the tools' and the wave-packet designer's, `ctest -L python`) run
   with pytest in the repository's environment ([Dependencies](#dependencies)).
+- Every pull request and push to `main` runs the whole suite on GitHub (the CI badge above): a build
+  without oneMKL (system FFTW and reference LAPACK), 4 threads, no GPU tests
+  ([Continuous integration](docs/CONTRIBUTING.md#continuous-integration)).
 - Selecting tests, the long tests, the other build variants and the developer checks:
   [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md#testing).
 
