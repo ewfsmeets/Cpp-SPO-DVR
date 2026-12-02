@@ -31,6 +31,8 @@ runs:
         command -v cmake ctest c++ ninja
         cmake --version | head -n 1
         c++ --version | head -n 1
+        echo "c++ default target:$(c++ -Q --help=target 2>/dev/null | grep -E '^ +-march=' | tr -s ' \t' ' ')"
+        echo "dpkg architecture: $(dpkg --print-architecture); variants: $(apt-config dump | grep -i variant || echo none)"
         grep -m 1 'model name' /proc/cpuinfo
         echo "AVX-512: $(grep -q -w avx512f /proc/cpuinfo && echo yes || echo no)"
         dpkg-query -W libc6 libstdc++6 libgomp1 libfftw3-double3 liblapack3 libblas3
